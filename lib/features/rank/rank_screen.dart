@@ -30,6 +30,11 @@ class RankScreen extends ConsumerWidget {
         title: const Text('Rank'),
         actions: [
           IconButton(
+            tooltip: 'All ranks',
+            onPressed: () => context.push('/rank/tiers'),
+            icon: const Icon(Icons.emoji_events_outlined),
+          ),
+          IconButton(
             tooltip: 'How ranks work',
             onPressed: () => showRankInfoSheet(context),
             icon: const Icon(Icons.info_outline_rounded),
@@ -397,19 +402,50 @@ class _GroupCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Text(
-                        group.isEmpty
-                            ? 'No ranked sets yet'
-                            : '${group.rankedExercises} ranked ${group.rankedExercises == 1 ? 'exercise' : 'exercises'}',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppTheme.textMuted,
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            if (group.rank != null)
+                              TextSpan(
+                                text: group.rank!.label,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: color,
+                                ),
+                              ),
+                            if (group.rank != null)
+                              TextSpan(
+                                text:
+                                    '  ·  ${group.rankedExercises} ranked',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AppTheme.textMuted,
+                                ),
+                              )
+                            else if (group.isEmpty)
+                              const TextSpan(
+                                text: 'No ranked sets yet',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: AppTheme.textMuted,
+                                ),
+                              )
+                            else
+                              const TextSpan(
+                                text: 'Rank locked',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: AppTheme.textMuted,
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ),
-                RankPill(rank: group.rank),
+                RankBadge(rank: group.rank, size: 52),
               ],
             ),
           ),
@@ -712,6 +748,8 @@ class _CenteredScroll extends StatelessWidget {
 // ============================================================
 
 Future<void> showRankInfoSheet(BuildContext context) {
+  final navigator = Navigator.of(context);
+
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -720,7 +758,7 @@ Future<void> showRankInfoSheet(BuildContext context) {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
-    builder: (context) => DraggableScrollableSheet(
+    builder: (sheetContext) => DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.82,
       maxChildSize: 0.95,
@@ -750,20 +788,15 @@ Future<void> showRankInfoSheet(BuildContext context) {
           const SizedBox(height: 20),
           const _InfoLabel('THE LADDER'),
           const SizedBox(height: 10),
-          const _TierRow(
-            tier: RankTier.iron,
-            caption: 'Just starting out',
-          ),
-          const _TierRow(tier: RankTier.bronze, caption: 'Beginner'),
-          const _TierRow(tier: RankTier.silver, caption: 'Novice'),
-          const _TierRow(tier: RankTier.gold, caption: 'Intermediate'),
-          const _TierRow(tier: RankTier.platinum, caption: 'Strong'),
-          const _TierRow(tier: RankTier.diamond, caption: 'Advanced'),
-          const _TierRow(tier: RankTier.master, caption: 'Very advanced'),
-          const _TierRow(tier: RankTier.grandmaster, caption: 'Elite'),
-          const _TierRow(
-            tier: RankTier.alpha,
-            caption: 'Top 1 % — no divisions',
+          for (final tier in RankTier.values) _TierRow(tier: tier),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () {
+              navigator.pop();
+              context.push('/rank/tiers');
+            },
+            icon: const Icon(Icons.emoji_events_outlined, size: 18),
+            label: const Text('See the full ladder'),
           ),
           const SizedBox(height: 22),
           const _InfoLabel('HOW IT IS CALCULATED'),
@@ -841,34 +874,20 @@ class _InfoLabel extends StatelessWidget {
 }
 
 class _TierRow extends StatelessWidget {
-  const _TierRow({required this.tier, required this.caption});
+  const _TierRow({required this.tier});
 
   final RankTier tier;
-  final String caption;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          Container(
-            width: 9,
-            height: 9,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: tier.color,
-              boxShadow: [
-                BoxShadow(
-                  color: tier.color.withValues(alpha: 0.45),
-                  blurRadius: 8,
-                ),
-              ],
-            ),
-          ),
+          RankTierMark(tier: tier, size: 30),
           const SizedBox(width: 12),
           SizedBox(
-            width: 130,
+            width: 112,
             child: Text(
               tier.label,
               style: TextStyle(
@@ -880,9 +899,10 @@ class _TierRow extends StatelessWidget {
           ),
           Expanded(
             child: Text(
-              caption,
+              tier.hasDivisions ? '${tier.caption} · I–III' : tier.caption,
               style: const TextStyle(
-                fontSize: 12,
+                fontSize: 11.5,
+                height: 1.35,
                 color: AppTheme.textMuted,
               ),
             ),

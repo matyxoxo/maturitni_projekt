@@ -104,7 +104,7 @@ class _TiersHeader extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  RankBadge(rank: current, size: 46),
+                  RankBadge(rank: current, size: 52),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -175,19 +175,31 @@ class _TierCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isCurrent ? color.withValues(alpha: 0.1) : AppTheme.surface,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isCurrent
+              ? [
+                  color.withValues(alpha: 0.22),
+                  color.withValues(alpha: 0.05),
+                ]
+              : [
+                  color.withValues(alpha: 0.1),
+                  AppTheme.surface,
+                ],
+        ),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: isCurrent
               ? color.withValues(alpha: 0.55)
-              : Colors.white.withValues(alpha: 0.06),
+              : color.withValues(alpha: 0.18),
           width: isCurrent ? 1.4 : 1,
         ),
         boxShadow: isCurrent
             ? [
                 BoxShadow(
-                  color: color.withValues(alpha: 0.14),
-                  blurRadius: 26,
+                  color: color.withValues(alpha: 0.16),
+                  blurRadius: 28,
                   offset: const Offset(0, 10),
                 ),
               ]
@@ -195,7 +207,12 @@ class _TierCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          RankTierMark(tier: tier, size: 48, active: isCurrent),
+          RankTierMark(
+            tier: tier,
+            size: 60,
+            division: isCurrent ? (current!.division ?? 3) : 3,
+            active: isCurrent,
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -232,6 +249,10 @@ class _TierCard extends StatelessWidget {
                   division: isCurrent ? current!.division : null,
                   color: color,
                 ),
+                if (isCurrent) ...[
+                  const SizedBox(height: 12),
+                  RankProgressBar(rank: current!),
+                ],
               ],
             ),
           ),

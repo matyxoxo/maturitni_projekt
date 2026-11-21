@@ -18,6 +18,7 @@ import '../features/profile/profile_screen.dart';
 import '../features/profile/settings_screen.dart';
 import '../features/rank/rank_muscle_screen.dart';
 import '../features/rank/rank_screen.dart';
+import '../features/rank/rank_tiers_screen.dart';
 import '../features/routines/routine_builder_screen.dart';
 import '../features/shell/home_shell.dart';
 import '../features/social/find_friends_screen.dart';

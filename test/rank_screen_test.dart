@@ -1,8 +1,10 @@
 import 'package:alphalift/core/theme.dart';
 import 'package:alphalift/features/rank/rank_engine.dart';
+import 'package:alphalift/features/rank/rank_model.dart';
 import 'package:alphalift/features/rank/rank_muscle_screen.dart';
 import 'package:alphalift/features/rank/rank_repository.dart';
 import 'package:alphalift/features/rank/rank_screen.dart';
+import 'package:alphalift/features/rank/rank_tiers_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -191,6 +193,59 @@ void main() {
     expect(find.text('Barbell Bench Press'), findsOneWidget);
     expect(find.text('Smith Bench Press'), findsOneWidget);
     expect(find.text('BEST SET'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Tiers screen lists every rank with its emblem', (tester) async {
+    tester.view.physicalSize = const Size(390, 2200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final report = buildRankReport(
+      history: _tenExercises(),
+      bodyWeightKg: 98,
+      now: _now,
+    );
+
+    await tester.pumpWidget(_app(report, home: const RankTiersScreen()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Iron to Alpha'), findsOneWidget);
+
+    for (final tier in RankTier.values) {
+      expect(find.text(tier.label), findsOneWidget, reason: 'Chybi $tier');
+      expect(
+        find.byKey(ValueKey('rank-emblem-${tier.name}')),
+        findsWidgets,
+        reason: 'Chybi emblem $tier',
+      );
+    }
+
+    expect(find.text('Top 1 %'), findsOneWidget);
+    expect(find.text(report.global!.label), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Tiers screen fits a narrow phone', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final report = buildRankReport(
+      history: _tenExercises(),
+      bodyWeightKg: 98,
+      now: _now,
+    );
+
+    await tester.pumpWidget(_app(report, home: const RankTiersScreen()));
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.byType(ListView), const Offset(0, -900));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -900));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Alpha'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
