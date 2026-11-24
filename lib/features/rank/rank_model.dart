@@ -33,28 +33,41 @@ extension RankTierInfo on RankTier {
 
   /// Primární barva ranku – odpovídá materiálu daného tieru.
   Color get color => switch (this) {
-        RankTier.iron => const Color(0xFF767D87),
-        RankTier.bronze => const Color(0xFFC07A3E),
-        RankTier.silver => const Color(0xFFC9D2DC),
-        RankTier.gold => const Color(0xFFF2B73A),
-        RankTier.platinum => const Color(0xFF6FDCD3),
-        RankTier.diamond => const Color(0xFF79C8FF),
-        RankTier.master => const Color(0xFFA96BFF),
-        RankTier.grandmaster => const Color(0xFFFF5646),
-        RankTier.alpha => const Color(0xFFFFF1C9),
+        RankTier.iron => const Color(0xFF525B66),
+        RankTier.bronze => const Color(0xFFB56F33),
+        RankTier.silver => const Color(0xFFC3D0E0),
+        RankTier.gold => const Color(0xFFE9A81F),
+        RankTier.platinum => const Color(0xFF22C9BE),
+        RankTier.diamond => const Color(0xFF5CBAF6),
+        RankTier.master => const Color(0xFF7C3AED),
+        RankTier.grandmaster => const Color(0xFFD62839),
+        RankTier.alpha => const Color(0xFFFFF3DC),
       };
 
-  /// Světlejší doplňková barva – hrany, jádra krystalů a záře.
+  /// Světlejší doplňková barva – hrany, křídla a kovové lemování.
   Color get accent => switch (this) {
-        RankTier.iron => const Color(0xFFA2A9B3),
-        RankTier.bronze => const Color(0xFFF0B072),
-        RankTier.silver => const Color(0xFFF5F9FF),
-        RankTier.gold => const Color(0xFFFFE59E),
-        RankTier.platinum => const Color(0xFFC8FFF9),
-        RankTier.diamond => const Color(0xFFD6F2FF),
-        RankTier.master => const Color(0xFFFF6BE0),
+        RankTier.iron => const Color(0xFFAEB9C6),
+        RankTier.bronze => const Color(0xFFF2B476),
+        RankTier.silver => const Color(0xFFDCE9FA),
+        RankTier.gold => const Color(0xFFFFE08A),
+        RankTier.platinum => const Color(0xFFA9FFF6),
+        RankTier.diamond => const Color(0xFFD8F3FF),
+        RankTier.master => const Color(0xFFF3C64D),
         RankTier.grandmaster => const Color(0xFFFFC65C),
-        RankTier.alpha => const Color(0xFFC9A6FF),
+        RankTier.alpha => const Color(0xFFFFD76E),
+      };
+
+  /// Barva drahokamu ve středu emblému.
+  Color get gem => switch (this) {
+        RankTier.iron => const Color(0xFFC3CDD9),
+        RankTier.bronze => const Color(0xFFF0A45A),
+        RankTier.silver => const Color(0xFFDDEBFF),
+        RankTier.gold => const Color(0xFFFFB528),
+        RankTier.platinum => const Color(0xFF4BF0DF),
+        RankTier.diamond => const Color(0xFF8FE2FF),
+        RankTier.master => const Color(0xFFA855F7),
+        RankTier.grandmaster => const Color(0xFFFF3D3D),
+        RankTier.alpha => const Color(0xFFE86BFF),
       };
 
   /// Vlastní symbol ranku. S postupem roste i tvar emblému.

@@ -8,8 +8,8 @@ import 'rank_widgets.dart';
 
 /// Přehled všech ranků od Ironu po Alphu.
 ///
-/// Slouží jako legenda: každý tier má vlastní emblém, popis a divize.
-/// Aktuální celkový rank je v seznamu zvýrazněný.
+/// Každý tier ukazuje všechny své divize s vlastním emblémem, takže je vidět
+/// Iron I, Iron II i Iron III vedle sebe. Aktuální rank je zvýrazněný.
 class RankTiersScreen extends ConsumerWidget {
   const RankTiersScreen({super.key});
 
@@ -171,9 +171,10 @@ class _TierCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isCurrent = current?.tier == tier;
     final color = tier.color;
+    final currentDivision = current?.division;
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -205,59 +206,116 @@ class _TierCard extends StatelessWidget {
               ]
             : null,
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          RankTierMark(
-            tier: tier,
-            size: 60,
-            division: isCurrent ? (current!.division ?? 3) : 3,
-            active: isCurrent,
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      tier.label,
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
-                        color: color,
-                      ),
-                    ),
-                    if (isCurrent) ...[
-                      const SizedBox(width: 8),
-                      _CurrentBadge(color: color),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  tier.caption,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppTheme.textMuted,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                _DivisionRow(
-                  tier: tier,
-                  division: isCurrent ? current!.division : null,
+          Row(
+            children: [
+              Text(
+                tier.label,
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.3,
                   color: color,
                 ),
-                if (isCurrent) ...[
-                  const SizedBox(height: 12),
-                  RankProgressBar(rank: current!),
-                ],
+              ),
+              if (isCurrent) ...[
+                const SizedBox(width: 8),
+                _CurrentBadge(color: color),
               ],
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            tier.caption,
+            style: const TextStyle(
+              fontSize: 11.5,
+              color: AppTheme.textMuted,
             ),
           ),
+          const SizedBox(height: 10),
+          if (tier.hasDivisions)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 1; i <= 3; i++) ...[
+                  if (i > 1) const SizedBox(width: 4),
+                  Expanded(
+                    child: _RankVariant(
+                      tier: tier,
+                      division: i,
+                      highlighted: isCurrent && currentDivision == i,
+                      color: color,
+                    ),
+                  ),
+                ],
+              ],
+            )
+          else
+            _RankVariant(
+              tier: tier,
+              division: 3,
+              highlighted: isCurrent,
+              color: color,
+            ),
+          if (isCurrent) ...[
+            const SizedBox(height: 10),
+            RankProgressBar(rank: current!),
+          ],
         ],
       ),
+    );
+  }
+}
+
+/// Jeden konkrétní rank – emblém s divizí a jejím označením.
+class _RankVariant extends StatelessWidget {
+  const _RankVariant({
+    required this.tier,
+    required this.division,
+    required this.highlighted,
+    required this.color,
+  });
+
+  final RankTier tier;
+  final int division;
+  final bool highlighted;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        RankTierMark(
+          tier: tier,
+          size: 72,
+          division: division,
+          active: highlighted,
+        ),
+        const SizedBox(height: 4),
+        if (tier.hasDivisions)
+          Text(
+            const ['I', 'II', 'III'][division - 1],
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1,
+              color: highlighted ? color : AppTheme.textMuted,
+            ),
+          )
+        else
+          Text(
+            'TOP 1 %',
+            style: TextStyle(
+              fontSize: 9,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.8,
+              color: highlighted ? color : AppTheme.textMuted,
+            ),
+          ),
+      ],
     );
   }
 }
@@ -283,68 +341,6 @@ class _CurrentBadge extends StatelessWidget {
           fontWeight: FontWeight.w800,
           letterSpacing: 0.8,
           color: color,
-        ),
-      ),
-    );
-  }
-}
-
-class _DivisionRow extends StatelessWidget {
-  const _DivisionRow({
-    required this.tier,
-    required this.division,
-    required this.color,
-  });
-
-  final RankTier tier;
-  final int? division;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!tier.hasDivisions) {
-      return _chip(
-        'TOP 1 %',
-        active: true,
-        color: color,
-      );
-    }
-
-    return Row(
-      children: [
-        for (var i = 1; i <= 3; i++) ...[
-          if (i > 1) const SizedBox(width: 6),
-          _chip(
-            const ['I', 'II', 'III'][i - 1],
-            active: division == i,
-            color: color,
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _chip(String label, {required bool active, required Color color}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(
-        color: active
-            ? color.withValues(alpha: 0.22)
-            : Colors.white.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(7),
-        border: Border.all(
-          color: active
-              ? color.withValues(alpha: 0.6)
-              : Colors.white.withValues(alpha: 0.08),
-        ),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.7,
-          color: active ? color : AppTheme.textMuted,
         ),
       ),
     );

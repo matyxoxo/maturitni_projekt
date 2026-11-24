@@ -494,7 +494,7 @@ class _MuscleRow extends StatelessWidget {
           children: [
             Container(
               width: 3,
-              height: 26,
+              height: 34,
               decoration: BoxDecoration(
                 color: hasData
                     ? color.withValues(alpha: 0.85)
@@ -515,20 +515,44 @@ class _MuscleRow extends StatelessWidget {
                       color: hasData ? null : AppTheme.textMuted,
                     ),
                   ),
-                  if (hasData) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      '${muscle.exercises.length} ${muscle.exercises.length == 1 ? 'exercise' : 'exercises'}',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppTheme.textMuted,
-                      ),
+                  const SizedBox(height: 3),
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        if (muscle.rank != null)
+                          TextSpan(
+                            text: muscle.rank!.label,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: color,
+                            ),
+                          ),
+                        if (muscle.rank != null)
+                          TextSpan(
+                            text:
+                                '  ·  ${muscle.exercises.length} ${muscle.exercises.length == 1 ? 'exercise' : 'exercises'}',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AppTheme.textMuted,
+                            ),
+                          )
+                        else
+                          const TextSpan(
+                            text: 'No ranked sets yet',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: AppTheme.textMuted,
+                            ),
+                          ),
+                      ],
                     ),
-                  ],
+                  ),
                 ],
               ),
             ),
-            RankPill(rank: muscle.rank, dense: true),
+            const SizedBox(width: 8),
+            RankBadge(rank: muscle.rank, size: 40),
             SizedBox(
               width: 18,
               child: hasData
