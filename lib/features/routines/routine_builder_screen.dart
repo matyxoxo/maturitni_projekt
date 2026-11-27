@@ -9,6 +9,8 @@ import '../../core/widgets/exercise_thumbnail.dart';
 import '../../core/widgets/set_type_sheet.dart';
 import '../exercises/exercise_picker_screen.dart';
 import '../exercises/exercise_repository.dart';
+import '../workout/rest_timer_provider.dart';
+import '../workout/rest_timer_widgets.dart';
 import '../workout/set_table_header.dart';
 import 'routines_repository.dart';
 
@@ -73,7 +75,7 @@ class _RoutineBuilderScreenState extends ConsumerState<RoutineBuilderScreen> {
       _exercises.add(
         RoutineExerciseDraft(
           exercise: exercise,
-          targets: [RoutineSetTarget(reps: 10)],
+          targets: [RoutineSetTarget()],
         ),
       );
     });
@@ -88,7 +90,7 @@ class _RoutineBuilderScreenState extends ConsumerState<RoutineBuilderScreen> {
       targets.add(
         RoutineSetTarget(
           weightKg: last?.weightKg,
-          reps: last?.reps ?? 10,
+          reps: last?.reps ?? 0,
           durationSeconds: last?.durationSeconds,
           distanceMeters: last?.distanceMeters,
           setType: last?.setType ?? SetType.normal,
@@ -259,7 +261,7 @@ class _ExerciseDraftCard extends StatelessWidget {
   final void Function(int setIndex, String setType) onChangeSetType;
   final ValueChanged<int> onRemoveSet;
   final VoidCallback onRemoveExercise;
-  final ValueChanged<int?> onChangeRestTime;
+  final ValueChanged<int> onChangeRestTime;
 
   @override
   Widget build(BuildContext context) {
@@ -333,56 +335,31 @@ class _ExerciseDraftCard extends StatelessWidget {
 //  Radek odpocinku v builderu
 // ============================================================
 
-/// Radek pro zadani ciloveho odpocinku mezi serii (v sekundach).
+/// Radek pro nastaveni odpocinku mezi serii (v sekundach).
+///
+/// Stejny picker jako v aktivnim workoutu – jde nastavit 5 s az 5 min,
+/// pripadne odpocinek vypnout. Hodnota se ulozi do rutiny a pri spusteni
+/// rutiny se prenese k danemu cviku.
 class _RestTimeRow extends StatelessWidget {
   const _RestTimeRow({required this.value, required this.onChanged});
 
   final int? value;
-  final ValueChanged<int?> onChanged;
+  final ValueChanged<int> onChanged;
+
+  int get _seconds => value ?? kDefaultRestSeconds;
+
+  Future<void> _open(BuildContext context) async {
+    final picked = await showRestTimerSheet(context, seconds: _seconds);
+    if (picked != null) onChanged(picked);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final controller = TextEditingController(
-      text: value != null && value! > 0 ? '${value! ~/ 60}' : '',
-    );
     return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.timer_outlined,
-            size: 18,
-            color: AppTheme.textMuted,
-          ),
-          const SizedBox(width: 8),
-          const Text(
-            'Rest between sets',
-            style: TextStyle(fontSize: 13, color: AppTheme.textMuted),
-          ),
-          const Spacer(),
-          SizedBox(
-            width: 56,
-            child: TextField(
-              controller: controller,
-              keyboardType: TextInputType.number,
-              onChanged: (text) {
-                final minutes = int.tryParse(text);
-                onChanged(minutes != null && minutes > 0 ? minutes * 60 : null);
-              },
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13),
-              decoration: const InputDecoration(
-                isDense: true,
-                hintText: 'min',
-                hintStyle: TextStyle(fontSize: 12),
-                contentPadding:
-                    EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                suffixText: 'min',
-                suffixStyle: TextStyle(fontSize: 12),
-              ),
-            ),
-          ),
-        ],
+      padding: const EdgeInsets.only(top: 8),
+      child: RestTimerSettingRow(
+        seconds: _seconds,
+        onTap: () => _open(context),
       ),
     );
   }
@@ -427,9 +404,7 @@ class _TargetSetRowState extends ConsumerState<_TargetSetRow> {
   void initState() {
     super.initState();
     _weightController = TextEditingController(
-      text: widget.target.weightKg == null || widget.target.weightKg == 0
-          ? ''
-          : '${widget.target.weightKg}',
+      text: _formatNumber(widget.target.weightKg),
     );
     _repsController = TextEditingController(
       text: widget.target.reps > 0 ? '${widget.target.reps}' : '',
@@ -440,10 +415,14 @@ class _TargetSetRowState extends ConsumerState<_TargetSetRow> {
           : '',
     );
     _distanceController = TextEditingController(
-      text: widget.target.distanceMeters != null
-          ? '${widget.target.distanceMeters}'
-          : '',
+      text: _formatNumber(widget.target.distanceMeters),
     );
+  }
+
+  /// Cislo bez zbytecne desetinne casti (80.0 -> "80").
+  String _formatNumber(double? value) {
+    if (value == null || value == 0) return '';
+    return value == value.truncateToDouble() ? '${value.toInt()}' : '$value';
   }
 
   @override
@@ -456,19 +435,19 @@ class _TargetSetRowState extends ConsumerState<_TargetSetRow> {
   }
 
   void _saveValues() {
-    widget.onUpdate(
-      RoutineSetTarget(
-        weightKg: double.tryParse(
-          _weightController.text.replaceAll(',', '.'),
-        ),
-        reps: int.tryParse(_repsController.text) ?? 0,
-        durationSeconds: int.tryParse(_durationController.text),
-        distanceMeters: double.tryParse(
-          _distanceController.text.replaceAll(',', '.'),
-        ),
-        setType: widget.target.setType,
-      ),
+    // Menime cileny objekt primo, aby mu zustala identita. Kdyby se pokazde
+    // vytvoril novy, zmenil by se ObjectKey radku a Flutter by zahodil stav
+    // vcetne rozdelaneho textu (skakal by kurzor a doplnovalo se ".0").
+    final target = widget.target;
+    target.weightKg = double.tryParse(
+      _weightController.text.replaceAll(',', '.'),
     );
+    target.reps = int.tryParse(_repsController.text) ?? 0;
+    target.durationSeconds = int.tryParse(_durationController.text);
+    target.distanceMeters = double.tryParse(
+      _distanceController.text.replaceAll(',', '.'),
+    );
+    widget.onUpdate(target);
   }
 
   void _openSetTypeSheet() {

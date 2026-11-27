@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../exercises/exercise_repository.dart';
 import '../rank/rank_repository.dart';
 import '../routines/routines_repository.dart';
+import 'rest_timer_provider.dart';
 
 // ============================================================
 //  Modely dat
@@ -32,10 +33,16 @@ class WorkoutSet {
 
 /// Cvik v probihajicim workoutu + jeho serie.
 class WorkoutExercise {
-  WorkoutExercise(this.exercise);
+  WorkoutExercise(this.exercise, {int restSeconds = kDefaultRestSeconds})
+    : restSeconds = restSeconds < 0
+          ? 0
+          : (restSeconds > kMaxRestSeconds ? kMaxRestSeconds : restSeconds);
 
   final Exercise exercise;
   final List<WorkoutSet> sets = [];
+
+  /// Delka odpocinku po kazde serii tohoto cviku; 0 = casovac vypnuty.
+  int restSeconds;
 }
 
 /// Celkovy stav probihajiciho workoutu.
@@ -163,6 +170,17 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
   }
 
   void removeExercise(int exerciseIndex) {
+    final timer = ref.read(restTimerProvider);
+    if (timer.isRunning) {
+      final running = timer.exerciseIndex;
+      if (running == exerciseIndex) {
+        // Mazany cvik prave odpocival – casovac uz nema co odmerovat.
+        ref.read(restTimerProvider.notifier).cancel();
+      } else if (running != null && running > exerciseIndex) {
+        // Smazani cviku pred bezicim posune jeho index o jedna dolu.
+        ref.read(restTimerProvider.notifier).retarget(running - 1);
+      }
+    }
     _updateState((exercises) => exercises.removeAt(exerciseIndex));
   }
 
@@ -202,10 +220,38 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
   }
 
   void toggleSetComplete(int exerciseIndex, int setIndex) {
+    var completed = false;
     _updateState((exercises) {
       final set = exercises[exerciseIndex].sets[setIndex];
       set.isCompleted = !set.isCompleted;
+      completed = set.isCompleted;
     });
+    // Po kazde dokoncene serii se spusti odpocinek nastaveny u toho cviku –
+    // i po posledni serii, protoze odpocinek patri za ni. Odskrtnuti zpet
+    // casovac nespousti.
+    if (completed) {
+      ref
+          .read(restTimerProvider.notifier)
+          .start(
+            exerciseIndex: exerciseIndex,
+            seconds: state.exercises[exerciseIndex].restSeconds,
+          );
+    }
+  }
+
+  /// Nastavi delku odpocinku u konkretniho cviku (0 = vypnuto).
+  void setExerciseRestSeconds(int exerciseIndex, int seconds) {
+    final value = seconds < 0
+        ? 0
+        : (seconds > kMaxRestSeconds ? kMaxRestSeconds : seconds);
+    _updateState((exercises) {
+      exercises[exerciseIndex].restSeconds = value;
+    });
+    // Kdyz uzivatel casovac u beziciho cviku vypne, odecty hned zastavime.
+    final timer = ref.read(restTimerProvider);
+    if (value == 0 && timer.isRunningFor(exerciseIndex)) {
+      ref.read(restTimerProvider.notifier).cancel();
+    }
   }
 
   void removeSet(int exerciseIndex, int setIndex) {
@@ -240,6 +286,7 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
 
   /// Prepne na prazdny workout (nova session).
   void reset() {
+    ref.read(restTimerProvider.notifier).cancel();
     state = ActiveWorkout(
       startedAt: DateTime.now(),
       exercises: [],
@@ -251,7 +298,10 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
   void loadFromRoutine(List<RoutineExerciseDraft> drafts) {
     final exercises = <WorkoutExercise>[];
     for (final draft in drafts) {
-      final entry = WorkoutExercise(draft.exercise);
+      final entry = WorkoutExercise(
+        draft.exercise,
+        restSeconds: draft.restTimeSeconds ?? kDefaultRestSeconds,
+      );
       if (draft.targets.isEmpty) {
         entry.sets.add(WorkoutSet());
       } else {

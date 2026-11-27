@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../core/widgets/exercise_thumbnail.dart';
 import '../exercises/exercise_repository.dart';
 import 'active_workout_provider.dart';
+import 'rest_timer_widgets.dart';
 import 'set_input_row.dart';
 import 'set_table_header.dart';
 
@@ -43,6 +44,12 @@ class ExerciseCard extends ConsumerWidget {
       onRemoveSet: (setIndex) => controller.removeSet(exerciseIndex, setIndex),
       onToggleComplete: (setIndex) =>
           controller.toggleSetComplete(exerciseIndex, setIndex),
+      restTimer: ExerciseRestTimer(
+        exerciseIndex: exerciseIndex,
+        restSeconds: entry.restSeconds,
+        onChanged: (seconds) =>
+            controller.setExerciseRestSeconds(exerciseIndex, seconds),
+      ),
     );
   }
 }
@@ -60,6 +67,7 @@ class WorkoutExerciseCard extends StatelessWidget {
     required this.onSetTypeChanged,
     required this.onRemoveSet,
     required this.onToggleComplete,
+    this.restTimer,
     this.previousLabels = const {},
     this.showPrevious = true,
     this.margin = const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -73,6 +81,12 @@ class WorkoutExerciseCard extends StatelessWidget {
   final void Function(int setIndex, String setType) onSetTypeChanged;
   final void Function(int setIndex) onRemoveSet;
   final void Function(int setIndex) onToggleComplete;
+
+  /// Volitelny radek s odpocinkovym casovacem pod hlavickou cviku.
+  ///
+  /// V aktivnim workoutu sem patri [ExerciseRestTimer], pri editaci
+  /// ulozeneho workoutu zustava `null`.
+  final Widget? restTimer;
 
   /// setNumber -> popisek minule hodnoty (napr. "20kg x 10").
   final Map<int, String> previousLabels;
@@ -121,6 +135,10 @@ class WorkoutExerciseCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (restTimer != null) ...[
+              const SizedBox(height: 8),
+              restTimer!,
+            ],
             const Divider(),
             SetTableHeader(config: config, showPrevious: showPrevious),
             for (var s = 0; s < sets.length; s++)

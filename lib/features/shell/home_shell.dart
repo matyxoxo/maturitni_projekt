@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../workout/active_workout_provider.dart';
+import '../workout/rest_timer_provider.dart';
 
 /// Hlavni shell aplikace – doli navigace + paska minimalizovaneho workoutu.
 class HomeShell extends ConsumerWidget {
@@ -98,8 +99,12 @@ class _MinimizedWorkoutBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final workout = ref.watch(activeWorkoutProvider);
+    final rest = ref.watch(restTimerProvider);
     final now = ref.watch(workoutClockProvider).value ?? DateTime.now();
     final elapsedSeconds = now.difference(workout.startedAt).inSeconds;
+    final label =
+        'Workout running • ${formatDuration(elapsedSeconds)}'
+        '${rest.isRunning ? ' • rest ${formatDuration(rest.remainingSeconds)}' : ''}';
 
     return Material(
       color: Colors.transparent,
@@ -141,7 +146,7 @@ class _MinimizedWorkoutBar extends ConsumerWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Workout running • ${formatDuration(elapsedSeconds)}',
+                    label,
                     style: const TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,

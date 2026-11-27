@@ -721,12 +721,28 @@ class _WeeklyChartState extends State<_WeeklyChart> {
       );
     }
 
-    final weekly = computeWeeklyActivity(entries, weeks: 12);
+    // 24 tydnu, aby souhrn u "3 mesicu" mel i predchozi období pro srovnani.
+    final weekly = computeWeeklyActivity(entries, weeks: 24);
     final daily = computeDailyActivity(entries);
+    final monthWeeks = weekly.length > 12
+        ? weekly.sublist(weekly.length - 12)
+        : weekly;
+    final isWeek = _range == _ActivityRange.week;
 
-    final current = weekly.last.value(_metric);
+    // Souhrn se pocita pro zvoleny rozsah, ne porad jen za posledni tyden.
+    final current = isWeek
+        ? (weekly.isEmpty ? 0.0 : weekly.last.value(_metric))
+        : monthWeeks.fold<double>(0, (sum, w) => sum + w.value(_metric));
+    final previousWeeks = isWeek
+        ? (weekly.length > 1 ? [weekly[weekly.length - 2]] : <WeeklyActivity>[])
+        : (weekly.length > monthWeeks.length * 2
+            ? weekly.sublist(
+                weekly.length - monthWeeks.length * 2,
+                weekly.length - monthWeeks.length,
+              )
+            : <WeeklyActivity>[]);
     final previous =
-        weekly.length > 1 ? weekly[weekly.length - 2].value(_metric) : 0.0;
+        previousWeeks.fold<double>(0, (sum, w) => sum + w.value(_metric));
     final delta = previous > 0 ? (current - previous) / previous * 100 : null;
     final summary = _metricSummary(current, _metric);
 
@@ -734,22 +750,22 @@ class _WeeklyChartState extends State<_WeeklyChart> {
     final values = <double>[];
     final labels = <String>[];
     var highlightIndex = 0;
-    if (_range == _ActivityRange.week) {
+    if (isWeek) {
       values.addAll([for (final day in daily) day.value(_metric)]);
       labels.addAll(_weekdayLabels);
       highlightIndex = DateTime.now().weekday - 1;
     } else {
-      values.addAll([for (final week in weekly) week.value(_metric)]);
-      for (var i = 0; i < weekly.length; i++) {
+      values.addAll([for (final week in monthWeeks) week.value(_metric)]);
+      for (var i = 0; i < monthWeeks.length; i++) {
         // U 3 mesicu staci datum kazdy druhy tyden (posledni je vzdy videt).
-        final showLabel = (weekly.length - 1 - i) % 2 == 0;
+        final showLabel = (monthWeeks.length - 1 - i) % 2 == 0;
         labels.add(
           showLabel
-              ? '${weekly[i].weekStart.day}.${weekly[i].weekStart.month}.'
+              ? '${monthWeeks[i].weekStart.day}.${monthWeeks[i].weekStart.month}.'
               : '',
         );
       }
-      highlightIndex = weekly.length - 1;
+      highlightIndex = monthWeeks.length - 1;
     }
     final maxValue = values.fold<double>(0, (a, b) => a > b ? a : b);
     final axisMax = _niceAxisMax(maxValue);
@@ -841,7 +857,7 @@ class _WeeklyChartState extends State<_WeeklyChart> {
             ),
             const SizedBox(height: 4),
             Text(
-              '${_metricLabel(_metric)} this week',
+              '${_metricLabel(_metric)} total',
               style: const TextStyle(
                 fontSize: 12,
                 color: AppTheme.textMuted,
@@ -1320,8 +1336,12 @@ class _TrainingCalendarState extends State<_TrainingCalendar> {
   int _focusedYear = DateTime.now().year;
 
   static DateTime _startOfWeek(DateTime date) {
-    final day = DateTime(date.year, date.month, date.day);
-    return day.subtract(Duration(days: day.weekday - 1));
+    // Kalendarni pocitani – Duration by se posunul o hodinu pres zmenu casu.
+    return DateTime(
+      date.year,
+      date.month,
+      date.day - (date.weekday - 1),
+    );
   }
 
   @override
@@ -1386,7 +1406,11 @@ class _TrainingCalendarState extends State<_TrainingCalendar> {
   Widget _buildWeek(Map<DateTime, int> dayCounts) {
     final days = [
       for (var i = 0; i < 7; i++)
-        _focusedWeekStart.add(Duration(days: i)),
+        DateTime(
+          _focusedWeekStart.year,
+          _focusedWeekStart.month,
+          _focusedWeekStart.day + i,
+        ),
     ];
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -1397,12 +1421,18 @@ class _TrainingCalendarState extends State<_TrainingCalendar> {
           label:
               '${days.first.day}.${days.first.month}. – ${days.last.day}.${days.last.month}.${days.last.year}',
           onPrevious: () => setState(
-            () => _focusedWeekStart =
-                _focusedWeekStart.subtract(const Duration(days: 7)),
+            () => _focusedWeekStart = DateTime(
+              _focusedWeekStart.year,
+              _focusedWeekStart.month,
+              _focusedWeekStart.day - 7,
+            ),
           ),
           onNext: () => setState(
-            () => _focusedWeekStart =
-                _focusedWeekStart.add(const Duration(days: 7)),
+            () => _focusedWeekStart = DateTime(
+              _focusedWeekStart.year,
+              _focusedWeekStart.month,
+              _focusedWeekStart.day + 7,
+            ),
           ),
         ),
         const SizedBox(height: 10),

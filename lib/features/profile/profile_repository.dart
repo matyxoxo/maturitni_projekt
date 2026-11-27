@@ -204,12 +204,21 @@ List<WeeklyActivity> computeWeeklyActivity(
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
   // Pondeli aktualniho tydne.
-  final currentWeekStart =
-      today.subtract(Duration(days: today.weekday - 1));
+  final currentWeekStart = DateTime(
+    today.year,
+    today.month,
+    today.day - (today.weekday - 1),
+  );
 
+  // Stridani letniho/zimniho casu meni delku dne, takze se tydny pocitaji
+  // pres kalendarni datum (DateTime konstruktor), ne pres Duration.
   final starts = <DateTime>[
     for (var i = weeks - 1; i >= 0; i--)
-      currentWeekStart.subtract(Duration(days: 7 * i)),
+      DateTime(
+        currentWeekStart.year,
+        currentWeekStart.month,
+        currentWeekStart.day - 7 * i,
+      ),
   ];
   final durationByWeek = {for (final start in starts) start: 0};
   final volumeByWeek = {for (final start in starts) start: 0.0};
@@ -221,7 +230,11 @@ List<WeeklyActivity> computeWeeklyActivity(
       entry.createdAt.month,
       entry.createdAt.day,
     );
-    final weekStart = day.subtract(Duration(days: day.weekday - 1));
+    final weekStart = DateTime(
+      day.year,
+      day.month,
+      day.day - (day.weekday - 1),
+    );
     if (!durationByWeek.containsKey(weekStart)) continue;
     durationByWeek[weekStart] =
         durationByWeek[weekStart]! + (entry.durationSeconds ?? 0);
@@ -270,10 +283,15 @@ class DailyActivity {
 List<DailyActivity> computeDailyActivity(List<WorkoutHistoryEntry> entries) {
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
-  // Pondeli aktualniho tydne.
-  final weekStart = today.subtract(Duration(days: today.weekday - 1));
+  // Pondeli aktualniho tydne (kalendarni pocitani kvuli letnimu casu).
+  final weekStart = DateTime(
+    today.year,
+    today.month,
+    today.day - (today.weekday - 1),
+  );
   final days = [
-    for (var i = 0; i < 7; i++) weekStart.add(Duration(days: i)),
+    for (var i = 0; i < 7; i++)
+      DateTime(weekStart.year, weekStart.month, weekStart.day + i),
   ];
 
   final durationByDay = {for (final day in days) day: 0};
