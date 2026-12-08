@@ -121,7 +121,10 @@ class _SetInputRowState extends State<SetInputRow> {
         children: [
           Row(
             children: [
-              _buildSetCircle(set.setType),
+              _buildSetCircle(
+                set.setType,
+                hasRecord: set.isCompleted && widget.records.isNotEmpty,
+              ),
               if (widget.showPrevious)
                 _buildPreviousLabel(widget.previousLabel)
               else
@@ -172,7 +175,7 @@ class _SetInputRowState extends State<SetInputRow> {
     );
   }
 
-  Widget _buildSetCircle(String setType) {
+  Widget _buildSetCircle(String setType, {required bool hasRecord}) {
     final isSpecial = setType != SetType.normal;
     final color = _typeColor(setType);
 
@@ -188,23 +191,33 @@ class _SetInputRowState extends State<SetInputRow> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: isSpecial ? color.withValues(alpha: 0.14) : null,
+              color: hasRecord
+                  ? kRecordGold.withValues(alpha: 0.16)
+                  : (isSpecial ? color.withValues(alpha: 0.14) : null),
               border: Border.all(
-                color: isSpecial
-                    ? color.withValues(alpha: 0.55)
-                    : Theme.of(context).colorScheme.outline,
+                color: hasRecord
+                    ? kRecordGold
+                    : (isSpecial
+                          ? color.withValues(alpha: 0.55)
+                          : Theme.of(context).colorScheme.outline),
               ),
             ),
-            child: Text(
-              SetType.indicator(setType, widget.setNumber),
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: isSpecial
-                    ? color
-                    : Theme.of(context).colorScheme.onSurface,
-              ),
-            ),
+            child: hasRecord
+                ? const Icon(
+                    Icons.emoji_events_rounded,
+                    size: 18,
+                    color: kRecordGold,
+                  )
+                : Text(
+                    SetType.indicator(setType, widget.setNumber),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: isSpecial
+                          ? color
+                          : Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
           ),
         ),
       ),

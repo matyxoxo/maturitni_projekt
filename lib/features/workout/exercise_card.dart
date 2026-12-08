@@ -7,6 +7,7 @@ import '../../core/widgets/exercise_thumbnail.dart';
 import '../exercises/exercise_repository.dart';
 import 'active_workout_provider.dart';
 import 'records_repository.dart';
+import 'records_widgets.dart';
 import 'rest_timer_widgets.dart';
 import 'set_input_row.dart';
 import 'set_table_header.dart';
@@ -29,21 +30,26 @@ class ExerciseCard extends ConsumerWidget {
         const <String, ExerciseBests>{};
     final controller = ref.read(activeWorkoutProvider.notifier);
 
-    // Rekordy se pocitaji jen pro dokoncene serie a porovnavaji se s ulozenou
-    // historii – nikdy se seriemi ve stejnem workoutu.
+    // Rekordy se pocitaji jen pro dokoncene serie. Kazda se porovna s ulozenou
+    // historii i s drivejsimi seriemi tohoto workoutu.
     final exerciseBests = bests[exerciseRecordKey(entry.exercise.name)];
-    final recordsBySet = <int, List<RecordType>>{};
-    for (var i = 0; i < entry.sets.length; i++) {
-      final set = entry.sets[i];
-      final records = recordsForSet(
-        weightKg: set.weightKg ?? 0,
-        reps: set.reps,
-        setType: set.setType,
-        isCompleted: set.isCompleted,
-        bests: exerciseBests,
-      );
-      if (records.isNotEmpty) recordsBySet[i] = records;
+    List<List<RecordType>> recordsFor({int? completeIndex}) {
+      return recordsForExerciseSets([
+        for (var i = 0; i < entry.sets.length; i++)
+          RecordCandidate(
+            weightKg: entry.sets[i].weightKg ?? 0,
+            reps: entry.sets[i].reps,
+            setType: entry.sets[i].setType,
+            counts: entry.sets[i].isCompleted || i == completeIndex,
+          ),
+      ], exerciseBests).records;
     }
+
+    final allRecords = recordsFor();
+    final recordsBySet = <int, List<RecordType>>{
+      for (var i = 0; i < allRecords.length; i++)
+        if (allRecords[i].isNotEmpty) i: allRecords[i],
+    };
 
     return WorkoutExerciseCard(
       exercise: entry.exercise,
@@ -63,8 +69,21 @@ class ExerciseCard extends ConsumerWidget {
       onSetTypeChanged: (setIndex, setType) =>
           controller.setSetType(exerciseIndex, setIndex, setType),
       onRemoveSet: (setIndex) => controller.removeSet(exerciseIndex, setIndex),
-      onToggleComplete: (setIndex) =>
-          controller.toggleSetComplete(exerciseIndex, setIndex),
+      onToggleComplete: (setIndex) {
+        // Oznameni jen pri dokonceni serie, ne pri odskrtnuti zpet.
+        final wasCompleted = entry.sets[setIndex].isCompleted;
+        final newRecords = wasCompleted
+            ? const <RecordType>[]
+            : recordsFor(completeIndex: setIndex)[setIndex];
+        controller.toggleSetComplete(exerciseIndex, setIndex);
+        if (newRecords.isNotEmpty) {
+          showRecordBanner(
+            context,
+            exerciseName: entry.exercise.name,
+            records: newRecords,
+          );
+        }
+      },
       restTimer: ExerciseRestTimer(
         exerciseIndex: exerciseIndex,
         restSeconds: entry.restSeconds,

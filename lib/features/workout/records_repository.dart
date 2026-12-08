@@ -22,7 +22,8 @@ final currentUserIdProvider = Provider<String?>(
 enum RecordType {
   weight('Weight'),
   volume('Volume'),
-  oneRm('1RM');
+  oneRm('1RM'),
+  reps('Reps');
 
   const RecordType(this.label);
 
@@ -56,24 +57,52 @@ class HistoricalSet {
 
   /// Serie, ktera se vubec pocita do rekodu.
   ///
-  /// Zahrati a prazdne serie rekordy nedelaji. U ulozeneho workoutu bereme
+  /// Zahrati a prazdne serie rekordy nedelaji. Serie bez vahy (kliky, shyby)
+  /// se pocitaji jako rekord v opakovanich. U ulozeneho workoutu bereme
   /// i serie, u kterych uzivatel nezaskrtl "hotovo" – hodnoty v DB znamena,
   /// ze je skutecne odcvicil.
-  bool get isEligible => setType != 'warmup' && weightKg > 0 && reps > 0;
+  bool get isEligible => setType != 'warmup' && reps > 0;
 
   double get volumeKg => weightKg * reps;
   double get oneRmKg => epleyOneRm(weightKg, reps);
 }
 
 /// Nejlepsi hodnoty cviku z historie (jen serie, ktere se pocitaji).
+///
+/// Serie s vahou plni [weightKg], [volumeKg] a [oneRmKg], serie bez vahy
+/// plni [reps].
 class ExerciseBests {
-  const ExerciseBests({this.weightKg = 0, this.volumeKg = 0, this.oneRmKg = 0});
+  const ExerciseBests({
+    this.weightKg = 0,
+    this.volumeKg = 0,
+    this.oneRmKg = 0,
+    this.reps = 0,
+  });
 
   final double weightKg;
   final double volumeKg;
   final double oneRmKg;
+  final int reps;
 
   static const empty = ExerciseBests();
+
+  /// Nejlepsi hodnoty po zapocteni dalsi serie.
+  ExerciseBests including({required double weightKg, required int reps}) {
+    if (weightKg > 0) {
+      return ExerciseBests(
+        weightKg: math.max(this.weightKg, weightKg),
+        volumeKg: math.max(volumeKg, weightKg * reps),
+        oneRmKg: math.max(oneRmKg, epleyOneRm(weightKg, reps)),
+        reps: this.reps,
+      );
+    }
+    return ExerciseBests(
+      weightKg: this.weightKg,
+      volumeKg: volumeKg,
+      oneRmKg: oneRmKg,
+      reps: math.max(this.reps, reps),
+    );
+  }
 }
 
 /// Rekordy jednoho workoutu pro detail historie.
@@ -104,34 +133,63 @@ String exerciseRecordKey(String name) => rankExerciseKey(name);
 /// Odhad maxima na jeden opakovani (Epleyho vzorec).
 double epleyOneRm(double weightKg, int reps) => weightKg * (1 + reps / 30);
 
-/// Vrati rekordy, ktere serie [weightKg] x [reps] zalomila oproti [bests].
+/// Jedna serie pro vypocet rekordu.
+class RecordCandidate {
+  const RecordCandidate({
+    required this.weightKg,
+    required this.reps,
+    required this.setType,
+    this.counts = true,
+  });
+
+  final double weightKg;
+  final int reps;
+  final String setType;
+
+  /// `false` u serie, ktera jeste neni hotova (v aktivnim workoutu).
+  final bool counts;
+
+  bool get isEligible => counts && setType != 'warmup' && reps > 0;
+}
+
+/// Rekordy serii jednoho cviku v poradi, v jakem se cvicily.
 ///
-/// Prvni absolvovani cviku (zadna historie) nic nevrati. Porovnava se
-/// vyhradne s historii, nikdy se seriemi ve stejnem workoutu.
-List<RecordType> recordsForSet({
-  required double weightKg,
-  required int reps,
-  required String setType,
-  required bool isCompleted,
+/// Prvni absolvovani cviku ([bests] == null) nema zadne rekordy. Jinak se
+/// kazda serie porovna s historii **a se vsemi predchozimi seriemi stejneho
+/// workoutu** – druha serie musi prekonat i tu prvni, nejen minuly trenink.
+/// Vraci rekordy pro kazdou serii ([records]) a nejlepsi hodnoty po poslednim
+/// setu ([bests]), aby sel vysledek prenest na dalsi karty stejneho cviku.
+({List<List<RecordType>> records, ExerciseBests? bests}) recordsForExerciseSets(
+  List<RecordCandidate> sets,
   ExerciseBests? bests,
-  bool requireCompleted = true,
-}) {
-  if (requireCompleted && !isCompleted) {
-    return const <RecordType>[];
+) {
+  if (bests == null) {
+    return (records: [for (final _ in sets) const <RecordType>[]], bests: null);
   }
-  if (setType == 'warmup' || weightKg <= 0 || reps <= 0) {
-    return const <RecordType>[];
+
+  var running = bests;
+  final records = <List<RecordType>>[];
+
+  for (final set in sets) {
+    if (!set.isEligible) {
+      records.add(const <RecordType>[]);
+      continue;
+    }
+
+    if (set.weightKg > 0) {
+      records.add(<RecordType>[
+        if (set.weightKg > running.weightKg) RecordType.weight,
+        if (set.weightKg * set.reps > running.volumeKg) RecordType.volume,
+        if (epleyOneRm(set.weightKg, set.reps) > running.oneRmKg)
+          RecordType.oneRm,
+      ]);
+    } else {
+      records.add(<RecordType>[if (set.reps > running.reps) RecordType.reps]);
+    }
+    running = running.including(weightKg: set.weightKg, reps: set.reps);
   }
-  if (bests == null) return const <RecordType>[];
 
-  final volume = weightKg * reps;
-  final oneRm = epleyOneRm(weightKg, reps);
-
-  return <RecordType>[
-    if (weightKg > bests.weightKg) RecordType.weight,
-    if (volume > bests.volumeKg) RecordType.volume,
-    if (oneRm > bests.oneRmKg) RecordType.oneRm,
-  ];
+  return (records: records, bests: running);
 }
 
 /// Spocita nejlepsi hodnoty pro kazdy cvik z historickych serii.
@@ -140,10 +198,9 @@ Map<String, ExerciseBests> buildExerciseBests(Iterable<HistoricalSet> history) {
   for (final set in history) {
     if (!set.isEligible) continue;
     final current = bests[set.exerciseKey] ?? ExerciseBests.empty;
-    bests[set.exerciseKey] = ExerciseBests(
-      weightKg: math.max(current.weightKg, set.weightKg),
-      volumeKg: math.max(current.volumeKg, set.volumeKg),
-      oneRmKg: math.max(current.oneRmKg, set.oneRmKg),
+    bests[set.exerciseKey] = current.including(
+      weightKg: set.weightKg,
+      reps: set.reps,
     );
   }
   return bests;
@@ -170,20 +227,26 @@ WorkoutRecords computeWorkoutRecords({
 
   for (var i = 0; i < detail.exercises.length; i++) {
     final exercise = detail.exercises[i];
-    final exerciseBests = bests[exerciseRecordKey(exercise.name)];
-    final bySet = <int, List<RecordType>>{};
+    final key = exerciseRecordKey(exercise.name);
 
-    for (final set in exercise.sets) {
-      final records = recordsForSet(
-        weightKg: set.weightKg ?? 0,
-        reps: set.repsCount ?? 0,
-        setType: set.setType,
-        isCompleted: set.isCompleted,
-        bests: exerciseBests,
-        requireCompleted: false,
-      );
+    final run = recordsForExerciseSets([
+      for (final set in exercise.sets)
+        RecordCandidate(
+          weightKg: set.weightKg ?? 0,
+          reps: set.repsCount ?? 0,
+          setType: set.setType,
+        ),
+    ], bests[key]);
+
+    // Pokud je stejny cvik ve workoutu vickrat, dalsi karta navazuje.
+    final finalBests = run.bests;
+    if (finalBests != null) bests[key] = finalBests;
+
+    final bySet = <int, List<RecordType>>{};
+    for (var s = 0; s < exercise.sets.length; s++) {
+      final records = run.records[s];
       if (records.isEmpty) continue;
-      bySet[set.setNumber] = records;
+      bySet[exercise.sets[s].setNumber] = records;
       total += records.length;
     }
 
@@ -215,34 +278,40 @@ Map<String, int> computeRecordCounts(List<HistoricalSet> history) {
   final counts = <String, int>{};
 
   for (final workoutId in workoutIds) {
-    final sets = byWorkout[workoutId]!;
-    var count = 0;
+    final byExercise = <String, List<HistoricalSet>>{};
+    for (final set in byWorkout[workoutId]!) {
+      byExercise.putIfAbsent(set.exerciseKey, () => []).add(set);
+    }
 
-    for (final set in sets) {
-      if (!set.isEligible) continue;
-      final records = recordsForSet(
-        weightKg: set.weightKg,
-        reps: set.reps,
-        setType: set.setType,
-        isCompleted: set.isCompleted,
-        bests: bests[set.exerciseKey],
-        requireCompleted: false,
-      );
-      count += records.length;
+    var count = 0;
+    for (final entry in byExercise.entries) {
+      final sets = [...entry.value]
+        ..sort((a, b) => a.setNumber.compareTo(b.setNumber));
+      final run = recordsForExerciseSets([
+        for (final set in sets)
+          RecordCandidate(
+            weightKg: set.weightKg,
+            reps: set.reps,
+            setType: set.setType,
+          ),
+      ], bests[entry.key]);
+      for (final records in run.records) {
+        count += records.length;
+      }
+
+      // Cvik, ktery uzivatel dela poprve, jeste nema co porovnavat – ale od
+      // ted uz ma historii.
+      var updated = bests[entry.key];
+      for (final set in sets) {
+        if (!set.isEligible) continue;
+        updated = (updated ?? ExerciseBests.empty).including(
+          weightKg: set.weightKg,
+          reps: set.reps,
+        );
+      }
+      if (updated != null) bests[entry.key] = updated;
     }
     counts[workoutId] = count;
-
-    // Az po zpracovani celeho workoutu – serie ve stejnem workoutu se
-    // navzajem neporovnavaji.
-    for (final set in sets) {
-      if (!set.isEligible) continue;
-      final current = bests[set.exerciseKey] ?? ExerciseBests.empty;
-      bests[set.exerciseKey] = ExerciseBests(
-        weightKg: math.max(current.weightKg, set.weightKg),
-        volumeKg: math.max(current.volumeKg, set.volumeKg),
-        oneRmKg: math.max(current.oneRmKg, set.oneRmKg),
-      );
-    }
   }
 
   return counts;

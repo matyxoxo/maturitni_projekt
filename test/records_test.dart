@@ -93,21 +93,18 @@ WorkoutSetDetail _set({
 }
 
 void main() {
-  group('recordsForSet', () {
+  group('recordsForExerciseSets', () {
+    RecordCandidate c(double w, int r, {String type = 'normal'}) =>
+        RecordCandidate(weightKg: w, reps: r, setType: type);
+
     test('first time doing an exercise shows no record', () {
-      expect(
-        recordsForSet(
-          weightKg: 100,
-          reps: 5,
-          setType: 'normal',
-          isCompleted: true,
-          bests: null,
-        ),
+      expect(recordsForExerciseSets([c(100, 5), c(120, 5)], null).records, [
         isEmpty,
-      );
+        isEmpty,
+      ]);
     });
 
-    test('only non-warmup sets with weight and reps count', () {
+    test('only non-warmup sets with reps count as history', () {
       final bests = buildExerciseBests([
         _historySet(
           date: DateTime(2026, 1, 1),
@@ -115,7 +112,6 @@ void main() {
           reps: 10,
           setType: 'warmup',
         ),
-        _historySet(date: DateTime(2026, 1, 1), weight: 0, reps: 10),
         _historySet(date: DateTime(2026, 1, 1), weight: 100, reps: 0),
       ]);
 
@@ -140,41 +136,72 @@ void main() {
         _historySet(date: DateTime(2026, 1, 1), weight: 100, reps: 5),
       ])[exerciseRecordKey('Bench Press')]!;
 
+      List<RecordType> single(double w, int r) =>
+          recordsForExerciseSets([c(w, r)], bests).records.single;
+
       // 110 x 2 = 220 kg volume (pod 500), ale tezsi vaha a lepsi 1RM.
-      expect(
-        recordsForSet(
-          weightKg: 110,
-          reps: 2,
-          setType: 'normal',
-          isCompleted: true,
-          bests: bests,
-        ),
-        [RecordType.weight, RecordType.oneRm],
-      );
-
+      expect(single(110, 2), [RecordType.weight, RecordType.oneRm]);
       // 90 x 10 = 900 kg volume a 1RM 120, ale lehci vaha.
-      expect(
-        recordsForSet(
-          weightKg: 90,
-          reps: 10,
-          setType: 'normal',
-          isCompleted: true,
-          bests: bests,
-        ),
-        [RecordType.volume, RecordType.oneRm],
-      );
-
+      expect(single(90, 10), [RecordType.volume, RecordType.oneRm]);
       // Stejny vykon jako historicke maximum neni novy rekord.
-      expect(
-        recordsForSet(
-          weightKg: 100,
+      expect(single(100, 5), isEmpty);
+    });
+
+    test('a later set must beat earlier sets of the same workout', () {
+      final bests = buildExerciseBests([
+        _historySet(date: DateTime(2026, 1, 1), weight: 100, reps: 5),
+      ])[exerciseRecordKey('Bench Press')]!;
+
+      final records = recordsForExerciseSets([
+        c(110, 5), // prekonava minuly trenink: weight + volume + 1RM
+        c(110, 5), // stejne jako 1. serie -> nic
+        c(105, 5), // horsi nez 1. serie -> nic
+        c(115, 5), // prekonava 1. serii: weight + volume + 1RM
+      ], bests).records;
+
+      const all = [RecordType.weight, RecordType.volume, RecordType.oneRm];
+      expect(records, [all, isEmpty, isEmpty, all]);
+    });
+
+    test('sets without weight compete in reps', () {
+      final bests = buildExerciseBests([
+        _historySet(date: DateTime(2026, 1, 1), weight: 0, reps: 10),
+      ])[exerciseRecordKey('Bench Press')]!;
+
+      final records = recordsForExerciseSets([
+        c(0, 10), // stejne jako minule -> nic
+        c(0, 12), // lepsi -> reps
+        c(0, 11), // horsi nez 12 -> nic
+        c(0, 15, type: 'warmup'), // zahrati nic
+        c(0, 13), // lepsi nez 12 -> reps
+      ], bests).records;
+
+      expect(records, [
+        isEmpty,
+        [RecordType.reps],
+        isEmpty,
+        isEmpty,
+        [RecordType.reps],
+      ]);
+    });
+
+    test('sets that are not completed do not count', () {
+      final bests = buildExerciseBests([
+        _historySet(date: DateTime(2026, 1, 1), weight: 100, reps: 5),
+      ])[exerciseRecordKey('Bench Press')]!;
+
+      final records = recordsForExerciseSets([
+        const RecordCandidate(
+          weightKg: 200,
           reps: 5,
           setType: 'normal',
-          isCompleted: true,
-          bests: bests,
+          counts: false,
         ),
-        isEmpty,
-      );
+        c(110, 5),
+      ], bests).records;
+
+      expect(records[0], isEmpty);
+      expect(records[1], isNotEmpty);
     });
   });
 
@@ -265,7 +292,7 @@ void main() {
       expect(counts, {'w1': 0, 'w2': 2, 'w3': 2, 'w4': 0, 'w5': 0});
     });
 
-    test('sets in the same workout do not count against each other', () {
+    test('sets in the same workout count against each other', () {
       final counts = computeRecordCounts([
         _historySet(
           date: DateTime(2026, 1, 1),
@@ -274,8 +301,7 @@ void main() {
           workoutId: 'w1',
           setNumber: 1,
         ),
-        // Ve stejnem workoutu postupne 110 a 120 – druha serie se porovnava
-        // porad jen s w1, takze obe dostanou weight + 1RM.
+        // 1. serie prekona w1 (weight + volume + 1RM = 3).
         _historySet(
           date: DateTime(2026, 1, 2),
           weight: 110,
@@ -283,17 +309,36 @@ void main() {
           workoutId: 'w2',
           setNumber: 1,
         ),
+        // 2. serie je slabsi nez 1. serie stejneho workoutu -> nic.
         _historySet(
           date: DateTime(2026, 1, 2),
-          weight: 120,
+          weight: 105,
           reps: 5,
           workoutId: 'w2',
           setNumber: 2,
         ),
       ]);
 
-      // Kazda serie dostane weight + volume + 1RM = 3, celkem 6.
-      expect(counts['w2'], 6);
+      expect(counts['w2'], 3);
+    });
+
+    test('bodyweight reps records are counted', () {
+      final counts = computeRecordCounts([
+        _historySet(
+          date: DateTime(2026, 1, 1),
+          weight: 0,
+          reps: 10,
+          workoutId: 'w1',
+        ),
+        _historySet(
+          date: DateTime(2026, 1, 2),
+          weight: 0,
+          reps: 12,
+          workoutId: 'w2',
+        ),
+      ]);
+
+      expect(counts, {'w1': 0, 'w2': 1});
     });
   });
 
@@ -372,6 +417,15 @@ void main() {
     expect(find.text('Weight'), findsOneWidget);
     expect(find.text('Volume'), findsOneWidget);
     expect(find.text('1RM'), findsNWidgets(2));
+
+    // Trofej nahradila cisla prvnich dvou serii, zahrati zustalo 'W'.
+    expect(find.byIcon(Icons.emoji_events_rounded), findsWidgets);
+    expect(find.text('New personal record!'), findsOneWidget);
+
+    // Oznameni po chvili samo zmizi.
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(find.text('New personal record!'), findsNothing);
   });
 
   testWidgets('workout detail shows record count and medals at sets', (
