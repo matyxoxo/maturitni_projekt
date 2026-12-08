@@ -2,6 +2,7 @@ import 'package:alphalift/core/theme.dart';
 import 'package:alphalift/features/exercises/exercise_repository.dart';
 import 'package:alphalift/features/workout/active_workout_provider.dart';
 import 'package:alphalift/features/workout/exercise_card.dart';
+import 'package:alphalift/features/workout/records_repository.dart';
 import 'package:alphalift/features/workout/rest_timer_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -141,6 +142,9 @@ void main() {
         restTimerNowProvider.overrideWithValue(() => now),
         previousWorkoutSetsProvider.overrideWith(
           (ref) async => <String, Map<int, String>>{},
+        ),
+        exerciseBestsProvider.overrideWith(
+          (ref) async => <String, ExerciseBests>{},
         ),
       ],
     );

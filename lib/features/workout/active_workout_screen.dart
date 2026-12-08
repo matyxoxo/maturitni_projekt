@@ -12,6 +12,7 @@ import '../profile/profile_repository.dart';
 import 'active_workout_provider.dart';
 import 'exercise_card.dart';
 import 'finish_workout_screen.dart';
+import 'records_repository.dart';
 import 'workout_stats_bar.dart';
 
 /// Obrazovka probihajiciho workoutu.
@@ -66,6 +67,8 @@ class ActiveWorkoutScreen extends ConsumerWidget {
       ref.invalidate(previousWorkoutSetsProvider);
       ref.invalidate(profileProvider);
       ref.invalidate(workoutHistoryProvider);
+      ref.invalidate(userRecordSetsProvider);
+      ref.invalidate(exerciseBestsProvider);
       _showSavedMessage(context, volume);
     }
     context.go('/workout');

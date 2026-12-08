@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/exercise_types.dart';
 import '../../core/format.dart';
@@ -10,6 +9,8 @@ import '../../core/theme.dart';
 import '../../core/widgets/comment_sheet.dart';
 import '../home/feed_repository.dart';
 import '../home/home_repository.dart';
+import 'records_repository.dart';
+import 'records_widgets.dart';
 
 class WorkoutDetailScreen extends ConsumerWidget {
   const WorkoutDetailScreen({super.key, required this.workoutId});
@@ -45,9 +46,16 @@ class WorkoutDetailScreen extends ConsumerWidget {
     final detailAsync = ref.watch(workoutDetailProvider(workoutId));
     final engagementAsync = ref.watch(workoutEngagementProvider(workoutId));
     final overrides = ref.watch(likeOverridesProvider);
-    final currentUserId = Supabase.instance.client.auth.currentUser?.id;
+    final currentUserId = ref.watch(currentUserIdProvider);
     final canEdit =
         currentUserId != null && detailAsync.value?.userId == currentUserId;
+
+    // Rekordy maji smysl jen u vlastnich workoutu – u cizich bychom tahali
+    // celou historii ciziho uzivatele a osobni rekordy patri jen jemu.
+    final canShowRecords = canEdit;
+    final historyAsync = canShowRecords
+        ? ref.watch(userRecordSetsProvider(currentUserId))
+        : null;
 
     return Scaffold(
       appBar: AppBar(
@@ -64,114 +72,127 @@ class WorkoutDetailScreen extends ConsumerWidget {
       body: detailAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) => Center(child: Text('Error: $err')),
-        data: (detail) => ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-          children: [
-            Row(
-              children: [
-                GestureDetector(
-                  onTap: detail.userId != null
-                      ? () => context.push('/u/${detail.userId}')
-                      : null,
-                  child: Container(
-                    padding: const EdgeInsets.all(1.5),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.12),
-                      ),
-                    ),
-                    child: CircleAvatar(
-                      radius: 18,
-                      backgroundColor: AppTheme.avatarColor(detail.username),
-                      child: Text(
-                        detail.username.isEmpty
-                            ? '?'
-                            : detail.username[0].toUpperCase(),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14,
+        data: (detail) {
+          final history = historyAsync?.value;
+          final records = history == null
+              ? WorkoutRecords.empty
+              : computeWorkoutRecords(detail: detail, history: history);
+
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+            children: [
+              Row(
+                children: [
+                  GestureDetector(
+                    onTap: detail.userId != null
+                        ? () => context.push('/u/${detail.userId}')
+                        : null,
+                    child: Container(
+                      padding: const EdgeInsets.all(1.5),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.12),
                         ),
                       ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      GestureDetector(
-                        onTap: detail.userId != null
-                            ? () => context.push('/u/${detail.userId}')
-                            : null,
+                      child: CircleAvatar(
+                        radius: 18,
+                        backgroundColor: AppTheme.avatarColor(detail.username),
                         child: Text(
-                          detail.username,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          detail.username.isEmpty
+                              ? '?'
+                              : detail.username[0].toUpperCase(),
                           style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 14.5,
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
                           ),
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        timeAgo(detail.createdAt),
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          color: AppTheme.textMuted,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Text(
-              detail.title,
-              style: const TextStyle(
-                fontSize: 23,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.6,
-                height: 1.15,
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        GestureDetector(
+                          onTap: detail.userId != null
+                              ? () => context.push('/u/${detail.userId}')
+                              : null,
+                          child: Text(
+                            detail.username,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14.5,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          timeAgo(detail.createdAt),
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: AppTheme.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _StatPill(
-                  icon: Icons.timer_outlined,
-                  label: detail.durationSeconds != null
-                      ? formatDuration(detail.durationSeconds!)
-                      : '--:--',
+              const SizedBox(height: 18),
+              Text(
+                detail.title,
+                style: const TextStyle(
+                  fontSize: 23,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.6,
+                  height: 1.15,
                 ),
-                _StatPill(
-                  icon: Icons.fitness_center_rounded,
-                  label: formatVolume(detail.totalVolumeKg),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _StatPill(
+                    icon: Icons.timer_outlined,
+                    label: detail.durationSeconds != null
+                        ? formatDuration(detail.durationSeconds!)
+                        : '--:--',
+                  ),
+                  _StatPill(
+                    icon: Icons.fitness_center_rounded,
+                    label: formatVolume(detail.totalVolumeKg),
+                  ),
+                  if (history != null)
+                    _RecordCountPill(count: records.totalCount),
+                ],
+              ),
+              const SizedBox(height: 14),
+              _EngagementRow(
+                workoutId: workoutId,
+                engagementAsync: engagementAsync,
+                overrides: overrides,
+                onLike: () => _toggleLike(context, ref),
+                onComments: () =>
+                    showCommentSheet(context, workoutId: workoutId),
+              ),
+              const SizedBox(height: 14),
+              const Divider(),
+              const SizedBox(height: 12),
+              for (var i = 0; i < detail.exercises.length; i++) ...[
+                _ExerciseDetailSection(
+                  exercise: detail.exercises[i],
+                  records: records.byExerciseIndex[i] ?? const {},
                 ),
               ],
-            ),
-            const SizedBox(height: 14),
-            _EngagementRow(
-              workoutId: workoutId,
-              engagementAsync: engagementAsync,
-              overrides: overrides,
-              onLike: () => _toggleLike(context, ref),
-              onComments: () => showCommentSheet(context, workoutId: workoutId),
-            ),
-            const SizedBox(height: 14),
-            const Divider(),
-            const SizedBox(height: 12),
-            for (final exercise in detail.exercises) ...[
-              _ExerciseDetailSection(exercise: exercise),
             ],
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -209,6 +230,49 @@ class _StatPill extends StatelessWidget {
                 fontWeight: FontWeight.w600,
                 color: Color(0xFFDDE6F5),
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pocet osobních rekordu, ktere uzivatel v tomto workoutu zalomil.
+class _RecordCountPill extends StatelessWidget {
+  const _RecordCountPill({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = count > 0;
+    final color = active ? const Color(0xFFFFC24B) : AppTheme.textMuted;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: active
+            ? color.withValues(alpha: 0.12)
+            : Colors.white.withValues(alpha: 0.045),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: active
+              ? color.withValues(alpha: 0.38)
+              : Colors.white.withValues(alpha: 0.06),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.workspace_premium_rounded, size: 14, color: color),
+          const SizedBox(width: 5),
+          Text(
+            count == 1 ? '1 record' : '$count records',
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: active ? const Color(0xFFFFD98A) : AppTheme.textMuted,
             ),
           ),
         ],
@@ -317,9 +381,12 @@ class _EngagementPill extends StatelessWidget {
 }
 
 class _ExerciseDetailSection extends StatelessWidget {
-  const _ExerciseDetailSection({required this.exercise});
+  const _ExerciseDetailSection({required this.exercise, required this.records});
 
   final WorkoutDetailExercise exercise;
+
+  /// Cislo serie -> rekordy, ktere serie zalomila.
+  final Map<int, List<RecordType>> records;
 
   @override
   Widget build(BuildContext context) {
@@ -346,7 +413,11 @@ class _ExerciseDetailSection extends StatelessWidget {
         const SizedBox(height: 8),
         _SetTableHeader(config: config),
         for (final set in exercise.sets)
-          _SetDetailRow(set: set, config: config),
+          _SetDetailRow(
+            set: set,
+            config: config,
+            records: records[set.setNumber] ?? const <RecordType>[],
+          ),
         const SizedBox(height: 16),
       ],
     );
@@ -404,10 +475,17 @@ class _SetTableHeader extends StatelessWidget {
 }
 
 class _SetDetailRow extends StatelessWidget {
-  const _SetDetailRow({required this.set, required this.config});
+  const _SetDetailRow({
+    required this.set,
+    required this.config,
+    required this.records,
+  });
 
   final WorkoutSetDetail set;
   final ExerciseInputConfig config;
+
+  /// Rekordy, ktere tato serie zalomila (max. 3).
+  final List<RecordType> records;
 
   @override
   Widget build(BuildContext context) {
@@ -416,104 +494,122 @@ class _SetDetailRow extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
+      child: Column(
         children: [
-          SizedBox(
-            width: 44,
-            child: Center(
-              child: Tooltip(
-                message: SetType.labels[set.setType] ?? 'Set',
-                child: Container(
-                  width: 32,
-                  height: 32,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isSpecial
-                        ? indicatorColor.withValues(alpha: 0.14)
-                        : null,
-                    border: Border.all(
-                      color: isSpecial
-                          ? indicatorColor.withValues(alpha: 0.55)
-                          : Theme.of(context).colorScheme.outline,
+          Row(
+            children: [
+              SizedBox(
+                width: 44,
+                child: Center(
+                  child: Tooltip(
+                    message: SetType.labels[set.setType] ?? 'Set',
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: isSpecial
+                            ? indicatorColor.withValues(alpha: 0.14)
+                            : null,
+                        border: Border.all(
+                          color: isSpecial
+                              ? indicatorColor.withValues(alpha: 0.55)
+                              : Theme.of(context).colorScheme.outline,
+                        ),
+                      ),
+                      child: Text(
+                        SetType.indicator(set.setType, set.setNumber),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: isSpecial ? indicatorColor : null,
+                        ),
+                      ),
                     ),
                   ),
-                  child: Text(
-                    SetType.indicator(set.setType, set.setNumber),
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: isSpecial ? indicatorColor : null,
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (config.showWeight)
+                SizedBox(
+                  width: 74,
+                  child: Center(
+                    child: Text(
+                      set.weightKg != null ? '${set.weightKg}' : '–',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
+              if (config.showReps)
+                SizedBox(
+                  width: 64,
+                  child: Center(
+                    child: Text(
+                      set.repsCount != null ? '${set.repsCount}' : '–',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              if (config.showDuration)
+                SizedBox(
+                  width: 64,
+                  child: Center(
+                    child: Text(
+                      set.durationSeconds != null
+                          ? '${set.durationSeconds}s'
+                          : '–',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              if (config.showDistance)
+                SizedBox(
+                  width: 64,
+                  child: Center(
+                    child: Text(
+                      set.distanceMeters != null
+                          ? '${set.distanceMeters}m'
+                          : '–',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              const Spacer(),
+              SizedBox(
+                width: 40,
+                child: Icon(
+                  set.isCompleted
+                      ? Icons.check_circle
+                      : Icons.check_circle_outline,
+                  size: 22,
+                  color: set.isCompleted
+                      ? Theme.of(context).colorScheme.primary
+                      : AppTheme.surfaceHighest,
+                ),
               ),
-            ),
+            ],
           ),
-          const SizedBox(width: 8),
-          if (config.showWeight)
-            SizedBox(
-              width: 74,
-              child: Center(
-                child: Text(
-                  set.weightKg != null ? '${set.weightKg}' : '–',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+          if (records.isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: RecordBadges(
+                records: records,
+                padding: const EdgeInsets.only(left: 52, top: 2, bottom: 2),
               ),
             ),
-          if (config.showReps)
-            SizedBox(
-              width: 64,
-              child: Center(
-                child: Text(
-                  set.repsCount != null ? '${set.repsCount}' : '–',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-          if (config.showDuration)
-            SizedBox(
-              width: 64,
-              child: Center(
-                child: Text(
-                  set.durationSeconds != null ? '${set.durationSeconds}s' : '–',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-          if (config.showDistance)
-            SizedBox(
-              width: 64,
-              child: Center(
-                child: Text(
-                  set.distanceMeters != null ? '${set.distanceMeters}m' : '–',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-          const Spacer(),
-          SizedBox(
-            width: 40,
-            child: Icon(
-              set.isCompleted ? Icons.check_circle : Icons.check_circle_outline,
-              size: 22,
-              color: set.isCompleted
-                  ? Theme.of(context).colorScheme.primary
-                  : AppTheme.surfaceHighest,
-            ),
-          ),
         ],
       ),
     );

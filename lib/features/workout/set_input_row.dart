@@ -5,6 +5,8 @@ import '../../core/set_type.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/set_type_sheet.dart';
 import 'active_workout_provider.dart';
+import 'records_repository.dart';
+import 'records_widgets.dart';
 
 /// Jeden radek serie – v aktivnim workoutu i v editaci ulozeneho workoutu.
 ///
@@ -22,6 +24,7 @@ class SetInputRow extends StatefulWidget {
     this.onRemoveSet,
     this.previousLabel = '',
     this.showPrevious = true,
+    this.records = const <RecordType>[],
   });
 
   /// Data serie. Widget je zapisuje primo do objektu a vola [onChanged].
@@ -34,6 +37,9 @@ class SetInputRow extends StatefulWidget {
   final VoidCallback? onRemoveSet;
   final String previousLabel;
   final bool showPrevious;
+
+  /// Rekordy, ktere tato serie prave zalomila (max. 3).
+  final List<RecordType> records;
 
   @override
   State<SetInputRow> createState() => _SetInputRowState();
@@ -111,44 +117,56 @@ class _SetInputRowState extends State<SetInputRow> {
     return Container(
       color: set.isCompleted ? scheme.primary.withValues(alpha: 0.1) : null,
       padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
+      child: Column(
         children: [
-          _buildSetCircle(set.setType),
-          if (widget.showPrevious)
-            _buildPreviousLabel(widget.previousLabel)
-          else
-            const SizedBox(width: 8),
-          if (widget.config.showWeight)
-            _buildInputField(
-              controller: _weightController,
-              hint: widget.config.weightLabel.toLowerCase(),
-              style: inputStyle,
-              width: 74,
-              isDecimal: true,
+          Row(
+            children: [
+              _buildSetCircle(set.setType),
+              if (widget.showPrevious)
+                _buildPreviousLabel(widget.previousLabel)
+              else
+                const SizedBox(width: 8),
+              if (widget.config.showWeight)
+                _buildInputField(
+                  controller: _weightController,
+                  hint: widget.config.weightLabel.toLowerCase(),
+                  style: inputStyle,
+                  width: 74,
+                  isDecimal: true,
+                ),
+              if (widget.config.showReps)
+                _buildInputField(
+                  controller: _repsController,
+                  hint: 'reps',
+                  style: inputStyle,
+                  width: 64,
+                ),
+              if (widget.config.showDuration)
+                _buildInputField(
+                  controller: _durationController,
+                  hint: 'sec',
+                  style: inputStyle,
+                  width: 64,
+                ),
+              if (widget.config.showDistance)
+                _buildInputField(
+                  controller: _distanceController,
+                  hint: 'km',
+                  style: inputStyle,
+                  width: 64,
+                  isDecimal: true,
+                ),
+              _buildCompleteButton(set.isCompleted),
+            ],
+          ),
+          if (widget.records.isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: RecordBadges(
+                records: widget.records,
+                padding: const EdgeInsets.only(left: 52, top: 3, bottom: 4),
+              ),
             ),
-          if (widget.config.showReps)
-            _buildInputField(
-              controller: _repsController,
-              hint: 'reps',
-              style: inputStyle,
-              width: 64,
-            ),
-          if (widget.config.showDuration)
-            _buildInputField(
-              controller: _durationController,
-              hint: 'sec',
-              style: inputStyle,
-              width: 64,
-            ),
-          if (widget.config.showDistance)
-            _buildInputField(
-              controller: _distanceController,
-              hint: 'km',
-              style: inputStyle,
-              width: 64,
-              isDecimal: true,
-            ),
-          _buildCompleteButton(set.isCompleted),
         ],
       ),
     );

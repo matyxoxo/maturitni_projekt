@@ -12,6 +12,7 @@ import '../rank/rank_model.dart';
 import '../rank/rank_repository.dart';
 import '../routines/routines_repository.dart';
 import '../workout/active_workout_provider.dart';
+import '../workout/records_repository.dart';
 
 enum AppAuthStatus {
   loading,
@@ -103,6 +104,9 @@ class AuthController extends Notifier<AppAuthStatus> {
     ref.invalidate(routineDetailProvider);
     ref.invalidate(previousWorkoutSetsProvider);
     ref.invalidate(rankReportProvider);
+    ref.invalidate(userRecordSetsProvider);
+    ref.invalidate(exerciseBestsProvider);
+    ref.invalidate(currentUserIdProvider);
     // Aktivni workout patri predchozimu uctu.
     ref.read(activeWorkoutProvider.notifier).reset();
   }

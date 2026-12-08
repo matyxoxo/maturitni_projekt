@@ -13,6 +13,7 @@ import '../rank/rank_repository.dart';
 import 'active_workout_provider.dart';
 import 'duration_sheet.dart';
 import 'exercise_card.dart';
+import 'records_repository.dart';
 import 'workout_editor_repository.dart';
 
 /// Editace jiz ulozeneho workoutu (nazev, cas, trvani, cviky a serie).
@@ -221,6 +222,8 @@ class _EditWorkoutScreenState extends ConsumerState<EditWorkoutScreen> {
     ref.invalidate(previousWorkoutSetsProvider);
     ref.invalidate(profileProvider);
     ref.invalidate(rankReportProvider);
+    ref.invalidate(userRecordSetsProvider);
+    ref.invalidate(exerciseBestsProvider);
     final userId = Supabase.instance.client.auth.currentUser?.id;
     if (userId != null) ref.invalidate(workoutHistoryProvider(userId));
 

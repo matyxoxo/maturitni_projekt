@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../core/widgets/exercise_thumbnail.dart';
 import '../exercises/exercise_repository.dart';
 import 'active_workout_provider.dart';
+import 'records_repository.dart';
 import 'rest_timer_widgets.dart';
 import 'set_input_row.dart';
 import 'set_table_header.dart';
@@ -23,11 +24,31 @@ class ExerciseCard extends ConsumerWidget {
     final workout = ref.watch(activeWorkoutProvider);
     final entry = workout.exercises[exerciseIndex];
     final previous = ref.watch(previousWorkoutSetsProvider).value;
+    final bests =
+        ref.watch(exerciseBestsProvider).value ??
+        const <String, ExerciseBests>{};
     final controller = ref.read(activeWorkoutProvider.notifier);
+
+    // Rekordy se pocitaji jen pro dokoncene serie a porovnavaji se s ulozenou
+    // historii – nikdy se seriemi ve stejnem workoutu.
+    final exerciseBests = bests[exerciseRecordKey(entry.exercise.name)];
+    final recordsBySet = <int, List<RecordType>>{};
+    for (var i = 0; i < entry.sets.length; i++) {
+      final set = entry.sets[i];
+      final records = recordsForSet(
+        weightKg: set.weightKg ?? 0,
+        reps: set.reps,
+        setType: set.setType,
+        isCompleted: set.isCompleted,
+        bests: exerciseBests,
+      );
+      if (records.isNotEmpty) recordsBySet[i] = records;
+    }
 
     return WorkoutExerciseCard(
       exercise: entry.exercise,
       sets: entry.sets,
+      recordsBySet: recordsBySet,
       previousLabels: previous?[entry.exercise.id] ?? const {},
       onAddSet: () => controller.addSet(exerciseIndex),
       onRemoveExercise: () => controller.removeExercise(exerciseIndex),
@@ -69,6 +90,7 @@ class WorkoutExerciseCard extends StatelessWidget {
     required this.onToggleComplete,
     this.restTimer,
     this.previousLabels = const {},
+    this.recordsBySet = const {},
     this.showPrevious = true,
     this.margin = const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
   });
@@ -90,6 +112,10 @@ class WorkoutExerciseCard extends StatelessWidget {
 
   /// setNumber -> popisek minule hodnoty (napr. "20kg x 10").
   final Map<int, String> previousLabels;
+
+  /// Index serie -> rekordy, ktere serie zalomila.
+  final Map<int, List<RecordType>> recordsBySet;
+
   final bool showPrevious;
   final EdgeInsets margin;
 
@@ -135,10 +161,7 @@ class WorkoutExerciseCard extends StatelessWidget {
                 ),
               ],
             ),
-            if (restTimer != null) ...[
-              const SizedBox(height: 8),
-              restTimer!,
-            ],
+            if (restTimer != null) ...[const SizedBox(height: 8), restTimer!],
             const Divider(),
             SetTableHeader(config: config, showPrevious: showPrevious),
             for (var s = 0; s < sets.length; s++)
@@ -149,6 +172,7 @@ class WorkoutExerciseCard extends StatelessWidget {
                 config: config,
                 previousLabel: previousLabels[s + 1] ?? '',
                 showPrevious: showPrevious,
+                records: recordsBySet[s] ?? const <RecordType>[],
                 onChanged: () => onSetChanged(s, sets[s]),
                 onSetTypeChanged: (setType) => onSetTypeChanged(s, setType),
                 onRemoveSet: () => onRemoveSet(s),

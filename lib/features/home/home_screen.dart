@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../core/widgets/comment_sheet.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/exercise_thumbnail.dart';
+import '../workout/records_repository.dart';
 import 'feed_repository.dart';
 import 'home_repository.dart';
 
@@ -112,6 +113,8 @@ class FeedWorkoutCard extends ConsumerWidget {
   void _invalidateFeeds(WidgetRef ref) {
     ref.invalidate(feedProvider);
     ref.invalidate(userFeedProvider);
+    ref.invalidate(userRecordSetsProvider);
+    ref.invalidate(exerciseBestsProvider);
   }
 
   void _editWorkout(BuildContext context) {
@@ -164,9 +167,13 @@ class FeedWorkoutCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final myId = Supabase.instance.client.auth.currentUser?.id;
+    final myId = ref.watch(currentUserIdProvider);
     final isMine = workout.isMine(myId);
     final overrides = ref.watch(likeOverridesProvider);
+    final recordCounts = isMine
+        ? ref.watch(myWorkoutRecordCountsProvider).value
+        : null;
+    final recordCount = recordCounts?[workout.workoutId];
     final liked = resolveLiked(overrides, workout);
     final likeCount = resolveLikeCount(overrides, workout);
     final previewExercises = workout.exercises.take(3).toList();
@@ -206,6 +213,7 @@ class FeedWorkoutCard extends ConsumerWidget {
               _CardStats(
                 durationSeconds: workout.durationSeconds,
                 totalVolumeKg: workout.totalVolumeKg,
+                recordCount: recordCount,
               ),
               if (previewExercises.isNotEmpty) ...[
                 const SizedBox(height: 14),
@@ -402,18 +410,24 @@ class _AvatarCircle extends StatelessWidget {
   }
 }
 
-/// Radek statistik karty: cas + objem.
+/// Radek statistik karty: cas + objem (+ pocet rekodu u vlastnich workoutu).
 class _CardStats extends StatelessWidget {
   const _CardStats({
     required this.durationSeconds,
     required this.totalVolumeKg,
+    this.recordCount,
   });
 
   final int? durationSeconds;
   final double? totalVolumeKg;
 
+  /// Pocet rekodu, nebo `null` u cizich workoutu / jeste nenactene historie.
+  final int? recordCount;
+
   @override
   Widget build(BuildContext context) {
+    final records = recordCount;
+
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -428,6 +442,12 @@ class _CardStats extends StatelessWidget {
           icon: Icons.fitness_center_rounded,
           label: formatVolume(totalVolumeKg),
         ),
+        if (records != null)
+          _StatChip(
+            icon: Icons.workspace_premium_rounded,
+            label: records == 1 ? '1 record' : '$records records',
+            accent: records > 0 ? const Color(0xFFFFC24B) : AppTheme.textMuted,
+          ),
       ],
     );
   }
@@ -435,31 +455,42 @@ class _CardStats extends StatelessWidget {
 
 /// Jedna polozka statistiky (ikona + text).
 class _StatChip extends StatelessWidget {
-  const _StatChip({required this.icon, required this.label});
+  const _StatChip({required this.icon, required this.label, this.accent});
 
   final IconData icon;
   final String label;
 
+  /// Vlastni barva pro zvyrazneni (napr. zlata u rekordu).
+  final Color? accent;
+
   @override
   Widget build(BuildContext context) {
+    final color = accent ?? AppTheme.accentBright;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.045),
+        color: accent != null
+            ? color.withValues(alpha: 0.12)
+            : Colors.white.withValues(alpha: 0.045),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(
+          color: accent != null
+              ? color.withValues(alpha: 0.38)
+              : Colors.white.withValues(alpha: 0.06),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: AppTheme.accentBright),
+          Icon(icon, size: 14, color: color),
           const SizedBox(width: 5),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
-              color: Color(0xFFDDE6F5),
+              color: accent ?? const Color(0xFFDDE6F5),
             ),
           ),
         ],
