@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../home/feed_repository.dart';
 import '../home/home_screen.dart';
@@ -268,26 +267,6 @@ class _ProfileHero extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 18),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _InfoPill(
-                      icon: Icons.fitness_center_rounded,
-                      label: '${profile.workoutCount} workouts',
-                    ),
-                    if (profile.bodyWeightKg != null)
-                      _InfoPill(
-                        icon: Icons.monitor_weight_outlined,
-                        label: '${_trimWeight(profile.bodyWeightKg!)} kg',
-                      ),
-                    _InfoPill(
-                      icon: Icons.bolt_rounded,
-                      label: formatVolume(profile.totalVolumeKg),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
                 if (isMe)
                   OutlinedButton.icon(
                     onPressed: () => context.push('/profile/edit'),
@@ -337,11 +316,6 @@ class _ProfileHero extends ConsumerWidget {
         ],
       ),
     );
-  }
-
-  static String _trimWeight(double kg) {
-    if (kg == kg.roundToDouble()) return kg.round().toString();
-    return kg.toStringAsFixed(1);
   }
 }
 
@@ -414,40 +388,6 @@ class _Glow extends StatelessWidget {
             colors: [color, color.withValues(alpha: 0)],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _InfoPill extends StatelessWidget {
-  const _InfoPill({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: AppTheme.accentBright),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFFE8EEFA),
-            ),
-          ),
-        ],
       ),
     );
   }
