@@ -23,6 +23,26 @@ class SettingsScreen extends ConsumerWidget {
     await ref.read(authControllerProvider.notifier).signOut();
   }
 
+  Future<void> _deleteAccount(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Delete account',
+      message:
+          'Your account and all your workouts, routines, ranks, likes and '
+          'comments will be permanently deleted. This cannot be undone.',
+      confirmLabel: 'Delete',
+    );
+    if (!confirmed) return;
+    final error = await ref
+        .read(authControllerProvider.notifier)
+        .deleteAccount();
+    if (error != null && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error)),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final userId = Supabase.instance.client.auth.currentUser?.id ?? '';
@@ -70,29 +90,43 @@ class SettingsScreen extends ConsumerWidget {
           ),
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () => _signOut(context, ref),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(50),
-                    foregroundColor: AppTheme.danger,
-                    backgroundColor:
-                        AppTheme.danger.withValues(alpha: 0.07),
-                    side: BorderSide(
-                      color: AppTheme.danger.withValues(alpha: 0.35),
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _signOut(context, ref),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(50),
+                        foregroundColor: AppTheme.danger,
+                        backgroundColor: AppTheme.danger.withValues(
+                          alpha: 0.07,
+                        ),
+                        side: BorderSide(
+                          color: AppTheme.danger.withValues(alpha: 0.35),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      icon: const Icon(Icons.logout_rounded, size: 19),
+                      label: const Text(
+                        'Log out',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ),
-                  icon: const Icon(Icons.logout_rounded, size: 19),
-                  label: const Text(
-                    'Log out',
-                    style: TextStyle(fontWeight: FontWeight.w700),
+                  const SizedBox(height: 4),
+                  TextButton(
+                    onPressed: () => _deleteAccount(context, ref),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppTheme.textMuted,
+                    ),
+                    child: const Text('Delete account'),
                   ),
-                ),
+                ],
               ),
             ),
           ),

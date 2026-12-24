@@ -300,6 +300,36 @@ class AuthController extends Notifier<AppAuthStatus> {
     }
   }
 
+  /// Trvale smaze ucet a vsechna data uzivatele (funkce `delete_my_account`
+  /// v databazi). Vrati chybovou hlasku, nebo null pri uspechu.
+  Future<String?> deleteAccount() async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return 'Not signed in.';
+    try {
+      // Fotka je ve Storage mimo databazovou kaskadu, smaze se zvlast.
+      // Chyba tu nevadi – soubor by jen zustal bez odkazu.
+      try {
+        await _client.storage.from('avatars').remove(['$userId/avatar.jpg']);
+      } catch (_) {}
+      await _client.rpc('delete_my_account');
+    } on PostgrestException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Could not delete account. Please try again.';
+    }
+    // Ucet uz neexistuje, takze server odhlaseni nepotvrdi – staci lokalne.
+    try {
+      await _client.auth.signOut(scope: SignOutScope.local);
+    } catch (_) {}
+    if (_googleInitialized) {
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {}
+    }
+    await refresh();
+    return null;
+  }
+
   Future<void> signOut() async {
     await _client.auth.signOut();
     // Odhlasit i Google – pri dalsim "Continue with Google" se
