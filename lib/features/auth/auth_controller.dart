@@ -19,11 +19,15 @@ enum AppAuthStatus {
   signedOut,
   needsUsername,
   needsWeight,
+
+  /// Uzivatel prisel z odkazu v e-mailu a musi zadat nove heslo.
+  passwordRecovery,
   ready,
 }
 
-final authControllerProvider =
-    NotifierProvider<AuthController, AppAuthStatus>(AuthController.new);
+final authControllerProvider = NotifierProvider<AuthController, AppAuthStatus>(
+  AuthController.new,
+);
 
 class AuthController extends Notifier<AppAuthStatus> {
   final _changes = StreamController<void>.broadcast();
@@ -34,11 +38,21 @@ class AuthController extends Notifier<AppAuthStatus> {
   /// se smazi vsechna data (feed, profil, follows, workouty...).
   String? _activeUserId;
 
+  /// Adresa, na kterou odkaz v e-mailu otevre aplikaci. Musi byt v
+  /// Supabase (Authentication > URL Configuration > Redirect URLs)
+  /// a odpovidat schematu v AndroidManifest.xml a Info.plist.
+  static const passwordResetRedirect = 'alphalift://reset';
+
+  /// Prave probiha obnova hesla z e-mailoveho odkazu.
+  bool _recovering = false;
+
   SupabaseClient get _client => Supabase.instance.client;
 
   @override
   AppAuthStatus build() {
-    final sub = _client.auth.onAuthStateChange.listen((_) {
+    final sub = _client.auth.onAuthStateChange.listen((data) {
+      if (data.event == AuthChangeEvent.passwordRecovery) _recovering = true;
+      if (data.event == AuthChangeEvent.signedOut) _recovering = false;
       unawaited(refresh());
     });
     ref.onDispose(() {
@@ -61,7 +75,13 @@ class AuthController extends Notifier<AppAuthStatus> {
     }
 
     if (session == null) {
+      _recovering = false;
       state = AppAuthStatus.signedOut;
+      _changes.add(null);
+      return;
+    }
+    if (_recovering) {
+      state = AppAuthStatus.passwordRecovery;
       _changes.add(null);
       return;
     }
@@ -146,8 +166,8 @@ class AuthController extends Notifier<AppAuthStatus> {
 
       final googleUser = await googleSignIn.authenticate();
       const scopes = ['email', 'profile'];
-      final authorization = await googleUser.authorizationClient
-              .authorizationForScopes(scopes) ??
+      final authorization =
+          await googleUser.authorizationClient.authorizationForScopes(scopes) ??
           await googleUser.authorizationClient.authorizeScopes(scopes);
 
       final idToken = googleUser.authentication.idToken;
@@ -174,8 +194,7 @@ class AuthController extends Notifier<AppAuthStatus> {
 
   Future<String?> signUp(String email, String password) async {
     try {
-      final res =
-          await _client.auth.signUp(email: email, password: password);
+      final res = await _client.auth.signUp(email: email, password: password);
       if (res.session == null) {
         return '__confirmation__';
       }
@@ -190,12 +209,34 @@ class AuthController extends Notifier<AppAuthStatus> {
 
   Future<String?> resetPassword(String email) async {
     try {
-      await _client.auth.resetPasswordForEmail(email);
+      await _client.auth.resetPasswordForEmail(
+        email,
+        redirectTo: passwordResetRedirect,
+      );
       return null;
     } on AuthException catch (e) {
       return e.message;
     } catch (_) {
       return 'Unexpected error. Please try again.';
+    }
+  }
+
+  /// Nastavi nove heslo po otevreni odkazu z e-mailu.
+  Future<String?> setNewPassword(String password) async {
+    if (password.length < 6) {
+      return 'Password must be at least 6 characters long.';
+    }
+    try {
+      await _client.auth.updateUser(UserAttributes(password: password));
+      _recovering = false;
+      // Odkaz z e-mailu uzivatele prihlasil jen kvuli zmene hesla.
+      // Po zmene ho odhlasime, at se prihlasi novym heslem.
+      await signOut();
+      return null;
+    } on AuthException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Could not change password. Please try again.';
     }
   }
 
@@ -242,10 +283,10 @@ class AuthController extends Notifier<AppAuthStatus> {
       return 'Weight must be between 30 and 300 kg.';
     }
     try {
-      await _client.from('users').update({
-        'body_weight_kg': weightKg,
-        'sex': sex.databaseValue,
-      }).eq('id', session.user.id);
+      await _client
+          .from('users')
+          .update({'body_weight_kg': weightKg, 'sex': sex.databaseValue})
+          .eq('id', session.user.id);
       await refresh();
       ref.invalidate(rankReportProvider);
       return null;

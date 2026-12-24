@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/auth/auth_controller.dart';
 import '../features/auth/login_screen.dart';
+import '../features/auth/new_password_screen.dart';
 import '../features/auth/reset_password_screen.dart';
 import '../features/auth/signup_screen.dart';
 import '../features/exercises/exercise_browser_screen.dart';
@@ -59,12 +60,15 @@ final routerProvider = Provider<GoRouter>((ref) {
           return location == '/splash' ? null : '/splash';
         case AppAuthStatus.signedOut:
           return _authLocations.contains(location) ? null : '/login';
+        case AppAuthStatus.passwordRecovery:
+          return location == '/new-password' ? null : '/new-password';
         case AppAuthStatus.needsUsername:
           return location == '/onboarding' ? null : '/onboarding';
         case AppAuthStatus.needsWeight:
           return location == '/onboarding-weight' ? null : '/onboarding-weight';
         case AppAuthStatus.ready:
           if (_authLocations.contains(location) ||
+              location == '/new-password' ||
               _onboardingLocations.contains(location) ||
               location == '/splash') {
             return '/home';
@@ -79,6 +83,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/reset-password',
         builder: (_, _) => const ResetPasswordScreen(),
+      ),
+      GoRoute(
+        path: '/new-password',
+        builder: (_, _) => const NewPasswordScreen(),
       ),
       GoRoute(path: '/onboarding', builder: (_, _) => const UsernameScreen()),
       GoRoute(
