@@ -21,11 +21,7 @@ class WorkoutStatsBar extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF16233A), Color(0xFF101826)],
-          ),
+          color: AppTheme.surface,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: AppTheme.accent.withValues(alpha: 0.22),

@@ -205,6 +205,24 @@ void main() {
     });
   });
 
+  group('assisted exercises and blank sets', () {
+    test('assistance weight is ignored, assisted sets compete in reps', () {
+      expect(recordWeightFor('assisted_bodyweight', 40), 0);
+      expect(recordWeightFor('weight_reps', 40), 40);
+      expect(recordWeightFor('weighted_bodyweight', 10), 10);
+    });
+
+    test('a set with no values and not completed is blank', () {
+      expect(WorkoutSet(weightKg: 0, reps: 0).isBlank, isTrue);
+      expect(WorkoutSet(reps: 5).isBlank, isFalse);
+      expect(
+        WorkoutSet(weightKg: 0, reps: 0, isCompleted: true).isBlank,
+        isFalse,
+      );
+      expect(WorkoutSet(durationSeconds: 30).isBlank, isFalse);
+    });
+  });
+
   group('computeWorkoutRecords', () {
     test('compares only with workouts before the displayed one', () {
       final detail = _detail(

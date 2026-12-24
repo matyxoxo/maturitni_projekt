@@ -37,7 +37,10 @@ class ExerciseCard extends ConsumerWidget {
       return recordsForExerciseSets([
         for (var i = 0; i < entry.sets.length; i++)
           RecordCandidate(
-            weightKg: entry.sets[i].weightKg ?? 0,
+            weightKg: recordWeightFor(
+              entry.exercise.exerciseType,
+              entry.sets[i].weightKg ?? 0,
+            ),
             reps: entry.sets[i].reps,
             setType: entry.sets[i].setType,
             counts: entry.sets[i].isCompleted || i == completeIndex,

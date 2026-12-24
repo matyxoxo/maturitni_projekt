@@ -18,19 +18,17 @@ Future<String?> saveWorkoutEdits({
   if (client.auth.currentUser?.id == null) return 'Not signed in.';
   if (exercises.isEmpty) return 'Add at least one exercise.';
 
+  final createdIds = <String>[];
   try {
-    await client
-        .from('workouts')
-        .update({
-          'workout_title': title,
-          'duration_seconds': durationSeconds,
-          // Datum a cas, kdy workout zacal.
-          'created_at': startedAt.toUtc().toIso8601String(),
-        })
+    // Stare cviky si jen zapamatujeme – smazou se az po uspesnem vlozeni
+    // novych, aby chyba uprostred nezanechala prazdny workout.
+    final oldRows = await client
+        .from('workout_exercises')
+        .select('workout_exercise_id')
         .eq('workout_id', workoutId);
-
-    // Serie se smazou spolu s cviky (on delete cascade).
-    await client.from('workout_exercises').delete().eq('workout_id', workoutId);
+    final oldIds = [
+      for (final row in oldRows) row['workout_exercise_id'] as String,
+    ];
 
     for (var i = 0; i < exercises.length; i++) {
       final entry = exercises[i];
@@ -45,8 +43,10 @@ Future<String?> saveWorkoutEdits({
           .single();
 
       final workoutExerciseId = exerciseRow['workout_exercise_id'] as String;
-      for (var s = 0; s < entry.sets.length; s++) {
-        final set = entry.sets[s];
+      createdIds.add(workoutExerciseId);
+      final sets = entry.sets.where((set) => !set.isBlank).toList();
+      for (var s = 0; s < sets.length; s++) {
+        final set = sets[s];
         await client.from('workout_sets').insert({
           'workout_exercise_id': workoutExerciseId,
           'set_number': s + 1,
@@ -59,10 +59,42 @@ Future<String?> saveWorkoutEdits({
         });
       }
     }
+
+    if (oldIds.isNotEmpty) {
+      await client
+          .from('workout_exercises')
+          .delete()
+          .inFilter('workout_exercise_id', oldIds);
+    }
+
+    await client
+        .from('workouts')
+        .update({
+          'workout_title': title,
+          'duration_seconds': durationSeconds,
+          // Datum a cas, kdy workout zacal.
+          'created_at': startedAt.toUtc().toIso8601String(),
+        })
+        .eq('workout_id', workoutId);
     return null;
   } on PostgrestException catch (e) {
+    await _removeCreated(client, createdIds);
     return e.message;
   } catch (_) {
+    await _removeCreated(client, createdIds);
     return 'Could not save workout. Please try again.';
+  }
+}
+
+/// Pri selhani smaze nove vlozene cviky; puvodni data zustavaji nedotcena.
+Future<void> _removeCreated(SupabaseClient client, List<String> ids) async {
+  if (ids.isEmpty) return;
+  try {
+    await client
+        .from('workout_exercises')
+        .delete()
+        .inFilter('workout_exercise_id', ids);
+  } catch (_) {
+    // Puvodni chyba je dulezitejsi.
   }
 }

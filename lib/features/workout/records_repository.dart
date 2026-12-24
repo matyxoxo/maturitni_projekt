@@ -42,6 +42,7 @@ class HistoricalSet {
     required this.reps,
     required this.setType,
     required this.isCompleted,
+    this.cardIndex = 0,
   });
 
   final String workoutId;
@@ -54,6 +55,9 @@ class HistoricalSet {
   final int reps;
   final String setType;
   final bool isCompleted;
+
+  /// Poradi karty cviku ve workoutu (kdyz je stejny cvik pridany vickrat).
+  final int cardIndex;
 
   /// Serie, ktera se vubec pocita do rekodu.
   ///
@@ -129,6 +133,13 @@ class WorkoutRecords {
 /// Seskupujeme podle nazvu, ne podle ID – v katalogu jsou duplicitni cviky
 /// se stejnym jmenem a historie se tim nerozdeli.
 String exerciseRecordKey(String name) => rankExerciseKey(name);
+
+/// Vaha, ktera se pocita do rekordu.
+///
+/// U asistovanych cviku (pas, stroj) je zadana vaha pomoc, ne zatez – vetsi
+/// cislo je snazsi. Proto se vaha ignoruje a cvik soutezi jen v opakovanich.
+double recordWeightFor(String exerciseType, double weightKg) =>
+    exerciseType == 'assisted_bodyweight' ? 0 : weightKg;
 
 /// Odhad maxima na jeden opakovani (Epleyho vzorec).
 double epleyOneRm(double weightKg, int reps) => weightKg * (1 + reps / 30);
@@ -218,7 +229,11 @@ WorkoutRecords computeWorkoutRecords({
     history.where(
       (set) =>
           set.workoutId != detail.workoutId &&
-          set.workoutDate.isBefore(detail.createdAt),
+          (set.workoutDate.isBefore(detail.createdAt) ||
+              // Stejny cas jako zobrazeny workout: stejne razeni jako v
+              // computeRecordCounts (podle id), aby se pocty shodovaly.
+              (set.workoutDate.isAtSameMomentAs(detail.createdAt) &&
+                  set.workoutId.compareTo(detail.workoutId) < 0)),
     ),
   );
 
@@ -232,7 +247,7 @@ WorkoutRecords computeWorkoutRecords({
     final run = recordsForExerciseSets([
       for (final set in exercise.sets)
         RecordCandidate(
-          weightKg: set.weightKg ?? 0,
+          weightKg: recordWeightFor(exercise.exerciseType, set.weightKg ?? 0),
           reps: set.repsCount ?? 0,
           setType: set.setType,
         ),
@@ -286,7 +301,10 @@ Map<String, int> computeRecordCounts(List<HistoricalSet> history) {
     var count = 0;
     for (final entry in byExercise.entries) {
       final sets = [...entry.value]
-        ..sort((a, b) => a.setNumber.compareTo(b.setNumber));
+        ..sort((a, b) {
+          final byCard = a.cardIndex.compareTo(b.cardIndex);
+          return byCard != 0 ? byCard : a.setNumber.compareTo(b.setNumber);
+        });
       final run = recordsForExerciseSets([
         for (final set in sets)
           RecordCandidate(
@@ -338,7 +356,7 @@ final userRecordSetsProvider =
             .select('''
               workout_id, created_at,
               workout_exercises (
-                exercises (exercise_name),
+                exercises (exercise_name, exercise_type),
                 workout_sets (
                   set_number, weight_kg, reps_count, set_type, is_completed
                 )
@@ -353,13 +371,17 @@ final userRecordSetsProvider =
           final workoutId = workout['workout_id'] as String;
           final workoutDate = DateTime.parse(workout['created_at'] as String);
 
+          var cardIndex = -1;
           for (final exerciseRow
               in (workout['workout_exercises'] as List<dynamic>? ?? [])
                   .cast<Map<String, dynamic>>()) {
+            cardIndex++;
             final exercise = exerciseRow['exercises'] as Map<String, dynamic>?;
             final name = exercise?['exercise_name'] as String?;
             if (name == null || name.isEmpty) continue;
             final exerciseKey = exerciseRecordKey(name);
+            final exerciseType =
+                exercise?['exercise_type'] as String? ?? 'weight_reps';
 
             for (final set
                 in (exerciseRow['workout_sets'] as List<dynamic>? ?? [])
@@ -370,10 +392,14 @@ final userRecordSetsProvider =
                   workoutDate: workoutDate,
                   exerciseKey: exerciseKey,
                   setNumber: set['set_number'] as int? ?? 1,
-                  weightKg: (set['weight_kg'] as num?)?.toDouble() ?? 0,
+                  weightKg: recordWeightFor(
+                    exerciseType,
+                    (set['weight_kg'] as num?)?.toDouble() ?? 0,
+                  ),
                   reps: set['reps_count'] as int? ?? 0,
                   setType: set['set_type'] as String? ?? 'normal',
                   isCompleted: set['is_completed'] as bool? ?? false,
+                  cardIndex: cardIndex,
                 ),
               );
             }

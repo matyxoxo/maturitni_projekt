@@ -41,11 +41,7 @@ class RecordBadge extends StatelessWidget {
               height: 16,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [color, color.withValues(alpha: 0.62)],
-                ),
+                color: color,
               ),
               child: Icon(
                 Icons.workspace_premium_rounded,
@@ -203,12 +199,6 @@ class _RecordBannerState extends State<_RecordBanner>
                   color: const Color(0xFF241D0B),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: kRecordGold.withValues(alpha: 0.6)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: kRecordGold.withValues(alpha: 0.25),
-                      blurRadius: 18,
-                    ),
-                  ],
                 ),
                 child: Row(
                   children: [
