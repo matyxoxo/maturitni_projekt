@@ -21,6 +21,7 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
 
   Future<void> _toggleFollow(PublicUser user, bool isFollowing) async {
     final ok = await setFollow(user.id, follow: !isFollowing);
+    if (!mounted) return;
     if (!ok) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -31,6 +32,8 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
     }
     ref.invalidate(followCountsProvider);
     ref.invalidate(myFollowingProvider);
+    ref.invalidate(followersListProvider);
+    ref.invalidate(followingListProvider);
     ref.invalidate(feedProvider);
   }
 

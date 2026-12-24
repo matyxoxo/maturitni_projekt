@@ -268,6 +268,7 @@ class _CommentTile extends StatelessWidget {
             radius: 16,
             backgroundColor: AppTheme.avatarColor(comment.username),
             backgroundImage: hasPhoto ? NetworkImage(photo) : null,
+            onBackgroundImageError: hasPhoto ? (_, _) {} : null,
             child: hasPhoto
                 ? null
                 : Text(

@@ -152,8 +152,10 @@ class _ProfileHero extends ConsumerWidget {
   final bool isMe;
 
   Future<void> _toggleFollow(BuildContext context, WidgetRef ref) async {
-    final following = ref.read(myFollowingProvider).value ?? <String>{};
-    final isFollowing = following.contains(targetId);
+    final followingAsync = ref.read(myFollowingProvider);
+    // Dokud se seznam sledovanych nenacte, nevime, jestli uz sledujeme.
+    if (!followingAsync.hasValue) return;
+    final isFollowing = followingAsync.requireValue.contains(targetId);
     final ok = await setFollow(targetId, follow: !isFollowing);
     if (!context.mounted) return;
     if (!ok) {
@@ -164,6 +166,9 @@ class _ProfileHero extends ConsumerWidget {
     }
     ref.invalidate(myFollowingProvider);
     ref.invalidate(followCountsProvider);
+    ref.invalidate(followersListProvider);
+    ref.invalidate(followingListProvider);
+    ref.invalidate(feedProvider);
   }
 
   @override
@@ -180,27 +185,11 @@ class _ProfileHero extends ConsumerWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         gradient: AppTheme.heroGradient,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
       child: Stack(
         children: [
-          Positioned(
-            top: -90,
-            right: -60,
-            child: _Glow(
-              color: AppTheme.accent.withValues(alpha: 0.35),
-              size: 220,
-            ),
-          ),
-          Positioned(
-            bottom: -110,
-            left: -80,
-            child: _Glow(
-              color: AppTheme.cyan.withValues(alpha: 0.12),
-              size: 200,
-            ),
-          ),
           Padding(
             padding: const EdgeInsets.all(20),
             child: Column(
@@ -332,18 +321,12 @@ class _ProfileAvatar extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: AppTheme.accentGradient,
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.accent.withValues(alpha: 0.4),
-            blurRadius: 26,
-            spreadRadius: 1,
-          ),
-        ],
       ),
       child: CircleAvatar(
         radius: 38,
         backgroundColor: AppTheme.surfaceHigh,
         backgroundImage: photoUrl != null ? NetworkImage(photoUrl!) : null,
+        onBackgroundImageError: photoUrl != null ? (_, _) {} : null,
         child: photoUrl == null
             ? Text(
                 _initials(name),
@@ -367,29 +350,6 @@ class _ProfileAvatar extends StatelessWidget {
         .map((part) => part.isEmpty ? '' : part[0].toUpperCase())
         .join();
     return parts.isEmpty ? '?' : parts;
-  }
-}
-
-class _Glow extends StatelessWidget {
-  const _Glow({required this.color, required this.size});
-
-  final Color color;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [color, color.withValues(alpha: 0)],
-          ),
-        ),
-      ),
-    );
   }
 }
 
@@ -565,11 +525,7 @@ class _QuickActionTile extends StatelessWidget {
       color: Colors.transparent,
       child: Ink(
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [AppTheme.surfaceHigh, AppTheme.surface],
-          ),
+          color: AppTheme.surface,
           borderRadius: radius,
           border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
         ),
@@ -906,14 +862,6 @@ class _RangeChip extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: selected ? AppTheme.accentGradient : null,
           borderRadius: BorderRadius.circular(999),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: AppTheme.accent.withValues(alpha: 0.3),
-                    blurRadius: 10,
-                  ),
-                ]
-              : null,
         ),
         child: Text(
           label,
@@ -1079,14 +1027,6 @@ class _ActivityBar extends StatelessWidget {
             : null,
         color: value > 0 ? null : Colors.white.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(6),
-        boxShadow: value > 0 && isCurrent
-            ? [
-                BoxShadow(
-                  color: AppTheme.accent.withValues(alpha: 0.45),
-                  blurRadius: 14,
-                ),
-              ]
-            : null,
       ),
     );
   }
@@ -1616,14 +1556,6 @@ class _WeekDayCell extends StatelessWidget {
             border: isToday && !active
                 ? Border.all(color: AppTheme.accent.withValues(alpha: 0.7))
                 : null,
-            boxShadow: active
-                ? [
-                    BoxShadow(
-                      color: AppTheme.accent.withValues(alpha: 0.35),
-                      blurRadius: 12,
-                    ),
-                  ]
-                : null,
           ),
           child: Center(
             child: Text(
@@ -1683,14 +1615,6 @@ class _MonthDayCell extends StatelessWidget {
           borderRadius: BorderRadius.circular(11),
           border: isToday && !active
               ? Border.all(color: AppTheme.accent.withValues(alpha: 0.7))
-              : null,
-          boxShadow: active
-              ? [
-                  BoxShadow(
-                    color: AppTheme.accent.withValues(alpha: 0.32),
-                    blurRadius: 10,
-                  ),
-                ]
               : null,
         ),
         child: Center(

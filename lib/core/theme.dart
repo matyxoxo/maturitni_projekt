@@ -8,17 +8,17 @@ class AppTheme {
   AppTheme._();
 
   // ---------- Barvy ----------
-  static const accent = Color(0xFF4C8DFF);
-  static const accentBright = Color(0xFF8AB8FF);
+  static const accent = Color(0xFF2F7BFF);
+  static const accentBright = Color(0xFF5B9CFF);
   static const cyan = Color(0xFF43D9FF);
 
-  static const bg = Color(0xFF06080D);
-  static const surface = Color(0xFF10151E);
-  static const surfaceHigh = Color(0xFF171E2A);
-  static const surfaceHighest = Color(0xFF212B3A);
-  static const outline = Color(0xFF283344);
+  static const bg = Color(0xFF000000);
+  static const surface = Color(0xFF0B0F17);
+  static const surfaceHigh = Color(0xFF131A26);
+  static const surfaceHighest = Color(0xFF1B2433);
+  static const outline = Color(0xFF232C3B);
 
-  static const textMuted = Color(0xFF93A0B4);
+  static const textMuted = Color(0xFF9AA5B5);
   static const success = Color(0xFF3DDC97);
   static const danger = Color(0xFFFF5C6C);
 
@@ -26,19 +26,19 @@ class AppTheme {
   static const heroGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF16233A), Color(0xFF0E1521), Color(0xFF0B0F17)],
+    colors: [Color(0xFF0B0F17), Color(0xFF0B0F17)],
   );
 
   static const accentGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF6FA8FF), Color(0xFF2F6BFF)],
+    colors: [Color(0xFF2F7BFF), Color(0xFF2F7BFF)],
   );
 
   static const barGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFF5FA0FF), Color(0xFF2F6BFF)],
+    colors: [Color(0xFF2F7BFF), Color(0xFF2F7BFF)],
   );
 
   static const avatarColors = <Color>[
@@ -58,7 +58,7 @@ class AppTheme {
     final scheme = ColorScheme.dark(
       primary: accent,
       onPrimary: Colors.white,
-      primaryContainer: const Color(0xFF1B2C4D),
+      primaryContainer: const Color(0xFF12213D),
       onPrimaryContainer: const Color(0xFFD8E6FF),
       secondary: cyan,
       onSecondary: Colors.black,
@@ -67,28 +67,26 @@ class AppTheme {
       error: danger,
       onError: Colors.white,
       surface: bg,
-      onSurface: const Color(0xFFF2F6FF),
+      onSurface: Colors.white,
       onSurfaceVariant: textMuted,
       outline: outline,
-      outlineVariant: const Color(0xFF1B2432),
-      surfaceContainerLowest: const Color(0xFF04060A),
-      surfaceContainerLow: const Color(0xFF0A0E15),
+      outlineVariant: const Color(0xFF1B2433),
+      surfaceContainerLowest: const Color(0xFF000000),
+      surfaceContainerLow: const Color(0xFF05070B),
       surfaceContainer: surface,
       surfaceContainerHigh: surfaceHigh,
       surfaceContainerHighest: surfaceHighest,
     );
 
     final onSurface = scheme.onSurface;
-    final baseText = ThemeData.dark(useMaterial3: true).textTheme.apply(
-          bodyColor: onSurface,
-          displayColor: onSurface,
-        );
+    final baseText = ThemeData.dark(useMaterial3: true).textTheme
+        .apply(bodyColor: onSurface, displayColor: onSurface);
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: bg,
-      splashFactory: InkSparkle.splashFactory,
+      splashFactory: InkRipple.splashFactory,
       textTheme: baseText.copyWith(
         headlineMedium: baseText.headlineMedium?.copyWith(
           fontWeight: FontWeight.w800,
@@ -112,8 +110,7 @@ class AppTheme {
         iconTheme: IconThemeData(color: onSurface),
         titleTextStyle: TextStyle(
           fontSize: 20,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.4,
+          fontWeight: FontWeight.w700,
           color: onSurface,
         ),
       ),
@@ -123,8 +120,8 @@ class AppTheme {
         margin: EdgeInsets.zero,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.06)),
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
         ),
       ),
       dividerTheme: DividerThemeData(
@@ -136,9 +133,7 @@ class AppTheme {
       listTileTheme: ListTileThemeData(
         iconColor: textMuted,
         textColor: onSurface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -147,8 +142,10 @@ class AppTheme {
         labelStyle: const TextStyle(color: textMuted),
         prefixIconColor: textMuted,
         suffixIconColor: textMuted,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 18,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide.none,
@@ -197,10 +194,7 @@ class AppTheme {
           foregroundColor: onSurface,
           minimumSize: const Size.fromHeight(52),
           side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
-          textStyle: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-          ),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -209,10 +203,7 @@ class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: accentBright,
-          textStyle: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-          ),
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -227,10 +218,10 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         height: 72,
-        backgroundColor: const Color(0xFF090D14),
+        backgroundColor: const Color(0xFF000000),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        indicatorColor: accent.withValues(alpha: 0.16),
+        indicatorColor: accent.withValues(alpha: 0.18),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
@@ -251,9 +242,9 @@ class AppTheme {
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: accent,
         foregroundColor: Colors.white,
-        elevation: 4,
+        elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(18)),
+          borderRadius: BorderRadius.all(Radius.circular(16)),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -265,9 +256,7 @@ class AppTheme {
         ),
         actionTextColor: accentBright,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: surface,
@@ -321,9 +310,7 @@ class AppTheme {
         ),
         side: BorderSide(color: Colors.white.withValues(alpha: 0.07)),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(999),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(

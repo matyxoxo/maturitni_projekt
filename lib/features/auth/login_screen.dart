@@ -27,10 +27,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _signIn() async {
     setState(() => _loading = true);
-    final error = await ref.read(authControllerProvider.notifier).signIn(
-          _emailController.text.trim(),
-          _passwordController.text,
-        );
+    final error = await ref
+        .read(authControllerProvider.notifier)
+        .signIn(_emailController.text.trim(), _passwordController.text);
     if (!mounted) return;
     setState(() => _loading = false);
     if (error != null) {
@@ -41,8 +40,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _signInWithGoogle() async {
     setState(() => _googleLoading = true);
-    final error =
-        await ref.read(authControllerProvider.notifier).signInWithGoogle();
+    final error = await ref
+        .read(authControllerProvider.notifier)
+        .signInWithGoogle();
     if (!mounted) return;
     setState(() => _googleLoading = false);
     if (error != null) {
@@ -72,13 +72,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         decoration: BoxDecoration(
                           gradient: AppTheme.accentGradient,
                           borderRadius: BorderRadius.circular(22),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppTheme.accent.withValues(alpha: 0.45),
-                              blurRadius: 34,
-                              spreadRadius: 2,
-                            ),
-                          ],
                         ),
                         child: const Icon(
                           Icons.bolt_rounded,
@@ -88,21 +81,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 22),
-                    ShaderMask(
-                      blendMode: BlendMode.srcIn,
-                      shaderCallback: (bounds) => AppTheme.accentGradient
-                          .createShader(
-                        Rect.fromLTWH(0, 0, bounds.width, bounds.height),
-                      ),
-                      child: const Text(
-                        'AlphaLift',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 42,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -1.6,
-                          color: Colors.white,
-                        ),
+                    const Text(
+                      'AlphaLift',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 40,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -1.2,
+                        color: Colors.white,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -163,8 +149,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                           const SizedBox(height: 4),
                           TextButton(
-                            onPressed: () =>
-                                context.push('/reset-password'),
+                            onPressed: () => context.push('/reset-password'),
                             child: const Text('Forgot password?'),
                           ),
                         ],
@@ -229,55 +214,6 @@ class _LoginBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Positioned.fill(
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF0B1424), AppTheme.bg],
-            stops: [0, 0.6],
-          ),
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              top: -120,
-              left: -60,
-              child: Container(
-                width: 320,
-                height: 320,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      AppTheme.accent.withValues(alpha: 0.22),
-                      AppTheme.accent.withValues(alpha: 0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: -140,
-              right: -80,
-              child: Container(
-                width: 300,
-                height: 300,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      AppTheme.cyan.withValues(alpha: 0.12),
-                      AppTheme.cyan.withValues(alpha: 0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    return const Positioned.fill(child: ColoredBox(color: AppTheme.bg));
   }
 }

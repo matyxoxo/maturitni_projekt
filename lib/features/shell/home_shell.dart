@@ -110,11 +110,7 @@ class _MinimizedWorkoutBar extends ConsumerWidget {
       color: Colors.transparent,
       child: Container(
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF16233A), Color(0xFF101826)],
-          ),
+          color: AppTheme.surface,
           border: Border(
             top: BorderSide(color: AppTheme.accent.withValues(alpha: 0.35)),
           ),

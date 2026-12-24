@@ -56,6 +56,7 @@ class UserTile extends StatelessWidget {
                     radius: 21,
                     backgroundColor: AppTheme.avatarColor(username),
                     backgroundImage: hasPhoto ? NetworkImage(photoUrl!) : null,
+                    onBackgroundImageError: hasPhoto ? (_, _) {} : null,
                     child: hasPhoto
                         ? null
                         : Text(
