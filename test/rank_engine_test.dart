@@ -1,14 +1,15 @@
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:alphalift/features/rank/rank_engine.dart';
 import 'package:alphalift/features/rank/rank_model.dart';
 import 'package:alphalift/features/rank/rank_standards.dart';
+import 'package:alphalift/features/rank/rank_variants.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _now = DateTime(2026, 11, 18, 12);
 
-RankSessionLog _session(int daysAgo, List<(double, int)> sets) => RankSessionLog(
+RankSessionLog _session(int daysAgo, List<(double, int)> sets) =>
+    RankSessionLog(
       date: _now.subtract(Duration(days: daysAgo)),
       sets: [
         for (final (weight, reps) in sets)
@@ -21,25 +22,23 @@ RankExerciseHistory _history(
   List<RankSessionLog> sessions, {
   String group = 'Chest',
   String sub = 'Middle Chest',
-}) =>
-    RankExerciseHistory(
-      name: name,
-      muscleGroup: group,
-      subMuscle: sub,
-      sessions: sessions,
-    );
+}) => RankExerciseHistory(
+  name: name,
+  muscleGroup: group,
+  subMuscle: sub,
+  sessions: sessions,
+);
 
 RankReport _report(
   List<RankExerciseHistory> history, {
   double bodyWeightKg = 98,
   RankSex sex = RankSex.male,
-}) =>
-    buildRankReport(
-      history: history,
-      bodyWeightKg: bodyWeightKg,
-      sex: sex,
-      now: _now,
-    );
+}) => buildRankReport(
+  history: history,
+  bodyWeightKg: bodyWeightKg,
+  sex: sex,
+  now: _now,
+);
 
 RankedExercise _exercise(RankReport report, String name) {
   for (final group in report.groups) {
@@ -76,41 +75,53 @@ void main() {
   });
 
   group('Jeden cvik', () {
-    test('100 kg x 2 pri 98 kg je Silver II', () {
+    test('100 kg x 1 na benchpressu je Platinum III', () {
       final report = _report([
-        _history('Barbell Bench Press', [_session(1, [(100, 2)])]),
+        _history('Barbell Bench Press', [
+          _session(1, [(100, 1)]),
+        ]),
       ]);
       final bench = _exercise(report, 'Barbell Bench Press');
 
-      expect(bench.rank.label, 'Silver II');
-      expect(bench.e1rmKg, closeTo(100 * (1 + 1 / 30), 0.001));
+      expect(bench.rank.label, 'Platinum III');
+      expect(bench.e1rmKg, closeTo(100, 0.001));
       expect(bench.sets12w, 1);
     });
 
-    test('lehci clovek dostane vyssi rank za stejnou vahu', () {
-      final session = [_session(1, [(100, 2)])];
+    test('hranice benchpressu pro muze jsou pevne v kg', () {
+      final scale = rankStandardFor('Barbell Bench Press')!.scaleFor();
+      const expected = [43, 57, 72, 86, 101, 116, 131, 146];
+
+      for (var i = 0; i < expected.length; i++) {
+        expect(scale.thresholds[i], closeTo(expected[i], 1), reason: 'prah $i');
+      }
+    });
+
+    test('vaha tela na rank nema vliv', () {
+      final session = [
+        _session(1, [(100, 2)]),
+      ];
       final heavy = _report([_history('Barbell Bench Press', session)]);
-      final light = _report(
-        [_history('Barbell Bench Press', session)],
-        bodyWeightKg: 80,
-      );
+      final light = _report([
+        _history('Barbell Bench Press', session),
+      ], bodyWeightKg: 60);
 
-      final heavyPoints = _exercise(heavy, 'Barbell Bench Press').rank.points;
-      final lightPoints = _exercise(light, 'Barbell Bench Press').rank.points;
-
-      expect(lightPoints, greaterThan(heavyPoints));
       expect(
-        _exercise(light, 'Barbell Bench Press').rank.tier,
-        RankTier.gold,
+        _exercise(light, 'Barbell Bench Press').rank.points,
+        closeTo(_exercise(heavy, 'Barbell Bench Press').rank.points, 1e-9),
       );
     });
 
     test('rank je hned po prvnim treninku', () {
       final report = _report([
-        _history('Barbell Bench Press', [_session(0, [(75, 5)])]),
+        _history('Barbell Bench Press', [
+          _session(0, [(75, 5)]),
+        ]),
       ]);
-      expect(_exercise(report, 'Barbell Bench Press').rank.tier.index,
-          greaterThanOrEqualTo(1));
+      expect(
+        _exercise(report, 'Barbell Bench Press').rank.tier.index,
+        greaterThanOrEqualTo(1),
+      );
       expect(_exercise(report, 'Barbell Bench Press').sets12w, 1);
     });
 
@@ -138,7 +149,9 @@ void main() {
 
     test('tri stejne treninky daji stejny rank jako jeden', () {
       final once = _report([
-        _history('Barbell Bench Press', [_session(20, [(100, 2)])]),
+        _history('Barbell Bench Press', [
+          _session(20, [(100, 2)]),
+        ]),
       ]);
       final thrice = _report([
         _history('Barbell Bench Press', [
@@ -176,7 +189,7 @@ void main() {
       );
     });
 
-    test('rank neklesne pod 85 % historickeho maxima', () {
+    test('rank je trvaly – slabsi trenink po silnem ho nesnizi', () {
       final report = _report([
         _history('Barbell Bench Press', [
           _session(60, [(150, 1)]),
@@ -186,17 +199,21 @@ void main() {
       final bench = _exercise(report, 'Barbell Bench Press');
 
       expect(bench.allTimeE1rmKg, closeTo(150, 0.001));
-      expect(bench.e1rmKg, closeTo(150 * 0.85, 0.001));
+      expect(bench.e1rmKg, closeTo(150, 0.001));
+      expect(bench.bestWeightKg, 150);
+      expect(bench.latestScore, closeTo(100, 0.001));
     });
 
     test('po pauze rank zustane, ale sets12w je nula', () {
       final report = _report([
-        _history('Barbell Bench Press', [_session(120, [(120, 1)])]),
+        _history('Barbell Bench Press', [
+          _session(120, [(120, 1)]),
+        ]),
       ]);
       final bench = _exercise(report, 'Barbell Bench Press');
 
       expect(bench.sets12w, 0);
-      expect(bench.e1rmKg, closeTo(120 * 0.85, 0.001));
+      expect(bench.e1rmKg, closeTo(120, 0.001));
       expect(bench.rank.points, greaterThan(0));
     });
   });
@@ -204,14 +221,12 @@ void main() {
   group('Strom a prumerovani', () {
     test('podsval je vazeny prumer cviku podle poctu serii', () {
       final report = _report([
-        _history(
-          'Barbell Bench Press',
-          [for (var i = 0; i < 12; i++) _session(i, [(100, 5)])],
-        ),
-        _history(
-          'Smith Bench Press',
-          [_session(2, [(60, 5)])],
-        ),
+        _history('Barbell Bench Press', [
+          for (var i = 0; i < 12; i++) _session(i, [(100, 5)]),
+        ]),
+        _history('Smith Bench Press', [
+          _session(2, [(60, 5)]),
+        ]),
       ]);
 
       final chest = report.groupByName('Chest')!.muscles.single;
@@ -226,13 +241,17 @@ void main() {
       final report = _report([
         _history(
           'Barbell Full Squat',
-          [_session(1, [(140, 3)])],
+          [
+            _session(1, [(140, 3)]),
+          ],
           group: 'Legs',
           sub: 'Quadriceps',
         ),
         _history(
           'Lever Lying Leg Curl',
-          [_session(1, [(60, 8)])],
+          [
+            _session(1, [(60, 8)]),
+          ],
           group: 'Legs',
           sub: 'Hamstrings',
         ),
@@ -250,42 +269,46 @@ void main() {
 
     test('Chest, Shoulders a Abs maji jediny uzel', () {
       final report = _report([
-        _history(
-          'Barbell Bench Press',
-          [_session(1, [(100, 5)])],
-          sub: 'Upper Chest',
-        ),
+        _history('Barbell Bench Press', [
+          _session(1, [(100, 5)]),
+        ], sub: 'Upper Chest'),
         _history(
           'Barbell Seated Overhead Press',
-          [_session(1, [(60, 5)])],
+          [
+            _session(1, [(60, 5)]),
+          ],
           group: 'Shoulders',
           sub: 'Front Delts',
         ),
         _history(
           'Cable Kneeling Crunch',
-          [_session(1, [(60, 10)])],
+          [
+            _session(1, [(60, 10)]),
+          ],
           group: 'Core',
           sub: 'Obliques',
         ),
       ]);
 
-      expect(report.groupByName('Chest')!.muscles.map((m) => m.name), ['Chest']);
-      expect(
-        report.groupByName('Shoulders')!.muscles.map((m) => m.name),
-        ['Shoulders'],
-      );
+      expect(report.groupByName('Chest')!.muscles.map((m) => m.name), [
+        'Chest',
+      ]);
+      expect(report.groupByName('Shoulders')!.muscles.map((m) => m.name), [
+        'Shoulders',
+      ]);
       expect(report.groupByName('Abs')!.muscles.map((m) => m.name), ['Abs']);
     });
 
     test('Neck a Cardio se nerankuji', () {
       final report = _report([
-        _history(
-          'Barbell Bench Press',
-          [_session(1, [(100, 5)])],
-        ),
+        _history('Barbell Bench Press', [
+          _session(1, [(100, 5)]),
+        ]),
         _history(
           'Lever Seated Crunch',
-          [_session(1, [(50, 10)])],
+          [
+            _session(1, [(50, 10)]),
+          ],
           group: 'Neck',
           sub: 'Neck',
         ),
@@ -297,10 +320,9 @@ void main() {
 
     test('cvik bez standardu se zobrazi jako not ranked', () {
       final report = _report([
-        _history(
-          'Band One Arm Twisting Chest Press',
-          [_session(1, [(20, 10)])],
-        ),
+        _history('Band One Arm Twisting Chest Press', [
+          _session(1, [(20, 10)]),
+        ]),
       ]);
 
       expect(report.rankedExerciseCount, 0);
@@ -312,7 +334,9 @@ void main() {
 
     test('prazdna skupina ma rank null', () {
       final report = _report([
-        _history('Barbell Bench Press', [_session(1, [(100, 5)])]),
+        _history('Barbell Bench Press', [
+          _session(1, [(100, 5)]),
+        ]),
       ]);
 
       expect(report.groupByName('Legs')!.rank, isNull);
@@ -322,57 +346,77 @@ void main() {
 
   group('Global', () {
     List<RankExerciseHistory> tenExercises() => [
-          _history('Barbell Bench Press', [_session(1, [(100, 5)])]),
-          _history('Smith Bench Press', [_session(1, [(90, 5)])]),
-          _history(
-            'Barbell Bent Over Row',
-            [_session(1, [(90, 5)])],
-            group: 'Back',
-            sub: 'Upper Back',
-          ),
-          _history(
-            'Lever T Bar Row',
-            [_session(1, [(70, 6)])],
-            group: 'Back',
-            sub: 'Upper Back',
-          ),
-          _history(
-            'Barbell Full Squat',
-            [_session(1, [(140, 3)])],
-            group: 'Legs',
-            sub: 'Quadriceps',
-          ),
-          _history(
-            'Barbell Deadlift',
-            [_session(1, [(180, 2)])],
-            group: 'Legs',
-            sub: 'Hamstrings',
-          ),
-          _history(
-            'Barbell Seated Overhead Press',
-            [_session(1, [(60, 5)])],
-            group: 'Shoulders',
-            sub: 'Front Delts',
-          ),
-          _history(
-            'Barbell Curl',
-            [_session(1, [(40, 8)])],
-            group: 'Biceps',
-            sub: 'Biceps',
-          ),
-          _history(
-            'Dumbbell Biceps Curl',
-            [_session(1, [(20, 8)])],
-            group: 'Biceps',
-            sub: 'Biceps',
-          ),
-          _history(
-            'Cable Kneeling Crunch',
-            [_session(1, [(60, 10)])],
-            group: 'Core',
-            sub: 'Abs',
-          ),
-        ];
+      _history('Barbell Bench Press', [
+        _session(1, [(100, 5)]),
+      ]),
+      _history('Smith Bench Press', [
+        _session(1, [(90, 5)]),
+      ]),
+      _history(
+        'Barbell Bent Over Row',
+        [
+          _session(1, [(90, 5)]),
+        ],
+        group: 'Back',
+        sub: 'Upper Back',
+      ),
+      _history(
+        'Lever T Bar Row',
+        [
+          _session(1, [(70, 6)]),
+        ],
+        group: 'Back',
+        sub: 'Upper Back',
+      ),
+      _history(
+        'Barbell Full Squat',
+        [
+          _session(1, [(140, 3)]),
+        ],
+        group: 'Legs',
+        sub: 'Quadriceps',
+      ),
+      _history(
+        'Barbell Deadlift',
+        [
+          _session(1, [(180, 2)]),
+        ],
+        group: 'Legs',
+        sub: 'Hamstrings',
+      ),
+      _history(
+        'Barbell Seated Overhead Press',
+        [
+          _session(1, [(60, 5)]),
+        ],
+        group: 'Shoulders',
+        sub: 'Front Delts',
+      ),
+      _history(
+        'Barbell Curl',
+        [
+          _session(1, [(40, 8)]),
+        ],
+        group: 'Biceps',
+        sub: 'Biceps',
+      ),
+      _history(
+        'Dumbbell Biceps Curl',
+        [
+          _session(1, [(20, 8)]),
+        ],
+        group: 'Biceps',
+        sub: 'Biceps',
+      ),
+      _history(
+        'Cable Kneeling Crunch',
+        [
+          _session(1, [(60, 10)]),
+        ],
+        group: 'Core',
+        sub: 'Abs',
+      ),
+    ];
 
     test('odemkne se az od 10 rankovanych cviku', () {
       final nine = _report(tenExercises().take(9).toList());
@@ -400,15 +444,15 @@ void main() {
       );
     });
 
-    test('bez vahy tela se nic nepocita', () {
+    test('vaha tela neni pro rank potreba', () {
       final report = buildRankReport(
         history: tenExercises(),
         bodyWeightKg: null,
         now: _now,
       );
 
-      expect(report.global, isNull);
-      expect(report.groups, isEmpty);
+      expect(report.global, isNotNull);
+      expect(report.groups, isNotEmpty);
       expect(report.hasBodyWeight, isFalse);
     });
   });
@@ -425,23 +469,28 @@ void main() {
       expect(rankStandardIsPerHand('Barbell Bench Press'), isFalse);
     });
 
-    test('Iron a Bronze jsou beginner-friendly', () {
-      final scale =
-          rankStandardFor('Sled Hack Squat')!.scaleFor(bodyWeightKg: 98);
-      final bwScore = math.pow(98, 0.67).toDouble();
+    test('prahy rostou a jsou kladne u muzu i zen', () {
+      final scale = rankStandardFor('Sled Hack Squat')!.scaleFor();
+      final female = rankStandardFor('Sled Hack Squat')!
+          .scaleFor(sex: RankSex.female);
 
-      // 60 kg je jeste Iron, 100 kg uz Bronze.
-      expect(scale.rankForScore(60 / bwScore).tier, RankTier.iron);
-      expect(scale.rankForScore(100 / bwScore).tier, RankTier.bronze);
+      for (final t in [scale.thresholds, female.thresholds]) {
+        expect(t.first, greaterThan(0));
+        for (var i = 1; i < t.length; i++) {
+          expect(t[i], greaterThan(t[i - 1]));
+        }
+      }
+      expect(female.thresholds.last, lessThan(scale.thresholds.last));
     });
 
     test('zenska tabulka da za stejny vykon vyssi rank', () {
-      final session = [_session(1, [(60, 5)])];
+      final session = [
+        _session(1, [(60, 5)]),
+      ];
       final male = _report([_history('Barbell Bench Press', session)]);
-      final female = _report(
-        [_history('Barbell Bench Press', session)],
-        sex: RankSex.female,
-      );
+      final female = _report([
+        _history('Barbell Bench Press', session),
+      ], sex: RankSex.female);
 
       expect(
         _exercise(female, 'Barbell Bench Press').rank.points,
@@ -452,19 +501,31 @@ void main() {
     test('vsechny rankovane cviky maji data pro obe pohlavi', () {
       expect(rankStandards.length, greaterThanOrEqualTo(100));
       for (final standard in rankStandards) {
-        expect(standard.data.male.length, greaterThanOrEqualTo(5),
-            reason: standard.name);
-        expect(standard.data.female.length, greaterThanOrEqualTo(5),
-            reason: standard.name);
+        expect(
+          standard.data.male.length,
+          greaterThanOrEqualTo(5),
+          reason: standard.name,
+        );
+        expect(
+          standard.data.female.length,
+          greaterThanOrEqualTo(5),
+          reason: standard.name,
+        );
 
         for (final sex in RankSex.values) {
-          for (final bw in [50.0, 80.0, 98.0, 120.0]) {
-            final scale = standard.scaleFor(bodyWeightKg: bw, sex: sex);
-            expect(scale.thresholds, hasLength(8), reason: standard.name);
-            // Strength Level má u nejnižšího řádku některých lehkých cviků
-            // Beginner = 0 kg. To je publikovaná hodnota, ne chyba.
-            expect(scale.thresholds.every((t) => t >= 0), isTrue,
-                reason: '${standard.name} / $sex / $bw');
+          final scale = standard.scaleFor(sex: sex);
+          expect(scale.thresholds, hasLength(8), reason: standard.name);
+          expect(
+            scale.thresholds.every((t) => t > 0),
+            isTrue,
+            reason: '${standard.name} / $sex',
+          );
+          for (var i = 1; i < 8; i++) {
+            expect(
+              scale.thresholds[i],
+              greaterThan(scale.thresholds[i - 1]),
+              reason: '${standard.name} / $sex / prah $i',
+            );
           }
         }
       }
@@ -472,10 +533,7 @@ void main() {
 
     test('klicove varianty se nemichaji', () {
       // Barbell hack squat a strojovy hack squat jsou dva ruzne cviky.
-      expect(
-        rankStandardFor('Barbell Hack Squat')!.name,
-        'Barbell Hack Squat',
-      );
+      expect(rankStandardFor('Barbell Hack Squat')!.name, 'Barbell Hack Squat');
       expect(rankStandardFor('Sled Hack Squat')!.name, 'Sled Hack Squat');
       expect(
         rankStandardFor('Barbell Hack Squat')!.data.male,
@@ -483,7 +541,10 @@ void main() {
       );
 
       // Obecny dumbbell curl neni seated varianta.
-      expect(rankStandardFor('Dumbbell Biceps Curl')!.name, 'Dumbbell Biceps Curl');
+      expect(
+        rankStandardFor('Dumbbell Biceps Curl')!.name,
+        'Dumbbell Biceps Curl',
+      );
       expect(
         rankStandardFor('Dumbbell Seated Bicep Curl')!.name,
         'Dumbbell Seated Bicep Curl',
@@ -492,6 +553,57 @@ void main() {
       // Kazdy cvik ma vlastni tabulku, ne tabulku souseda.
       final keys = rankStandards.map((s) => s.key).toList();
       expect(keys.toSet().length, keys.length);
+    });
+
+    test('varianty se hodnoti podle hlavniho cviku s koeficientem', () {
+      final base = rankStandardFor('Barbell Incline Bench Press')!.scaleFor();
+      final smith = rankStandardFor('Smith Incline Bench Press')!.scaleFor();
+      expect(smith.thresholds, base.thresholds);
+
+      final cable = rankStandardFor('Cable Lateral Raise')!.scaleFor();
+      final oneArm = rankStandardFor('Cable One Arm Lateral Raise')!.scaleFor();
+      for (var i = 0; i < 8; i++) {
+        expect(oneArm.thresholds[i], closeTo(cable.thresholds[i] * 0.5, 1e-9));
+      }
+
+      final ez = rankStandardFor('Ez-bar Close-grip Bench Press')!.scaleFor();
+      final bar = rankStandardFor('Barbell Close-grip Bench Press')!.scaleFor();
+      expect(ez.thresholds.first, closeTo(bar.thresholds.first * 0.9, 1e-9));
+    });
+
+    test('varianta ma rank v reportu a jednoruckova varianta je na cinku', () {
+      final report = _report([
+        _history('Smith Incline Bench Press', [
+          _session(1, [(100, 1)]),
+        ]),
+        _history(
+          'Dumbbell One Arm Kickback',
+          [
+            _session(1, [(10, 10)]),
+          ],
+          group: 'Triceps',
+          sub: 'Triceps',
+        ),
+      ]);
+
+      expect(report.rankedExerciseCount, 2);
+      expect(rankStandardIsPerHand('Dumbbell One Arm Kickback'), isTrue);
+    });
+
+    test('varianty jsou platne a neprekryvaji hlavni cviky', () {
+      final mainKeys = rankStandards.map((s) => s.key).toSet();
+      final seen = <String>{};
+      for (final variant in rankVariants) {
+        final key = rankExerciseKey(variant.name);
+        expect(mainKeys.contains(key), isFalse, reason: variant.name);
+        expect(seen.add(key), isTrue, reason: 'duplicita ${variant.name}');
+        expect(
+          rankStandards.any((s) => s.name == variant.base),
+          isTrue,
+          reason: '${variant.name} -> ${variant.base}',
+        );
+        expect(variant.coefficient, inInclusiveRange(0.3, 1.2));
+      }
     });
 
     test('kazdy mapovany cvik existuje v seedu', () {
@@ -519,6 +631,16 @@ void main() {
           if (!names.contains(standard.key)) standard.name,
       ];
       expect(missing, isEmpty, reason: 'Cviky mimo katalog: $missing');
+
+      final missingVariants = [
+        for (final variant in rankVariants)
+          if (!names.contains(rankExerciseKey(variant.name))) variant.name,
+      ];
+      expect(
+        missingVariants,
+        isEmpty,
+        reason: 'Varianty mimo katalog: $missingVariants',
+      );
     });
 
     test('tabulky jsou monotonni a nikdo nesdili cizi data', () {
@@ -527,15 +649,24 @@ void main() {
         for (final rows in [standard.data.male, standard.data.female]) {
           for (var r = 0; r < rows.length; r++) {
             for (var c = 2; c <= 5; c++) {
-              expect(rows[r][c], greaterThanOrEqualTo(rows[r][c - 1]),
-                  reason: '${standard.name} radek ${rows[r][0]} kg');
+              expect(
+                rows[r][c],
+                greaterThanOrEqualTo(rows[r][c - 1]),
+                reason: '${standard.name} radek ${rows[r][0]} kg',
+              );
             }
             if (r > 0) {
-              expect(rows[r][0], greaterThan(rows[r - 1][0]),
-                  reason: standard.name);
+              expect(
+                rows[r][0],
+                greaterThan(rows[r - 1][0]),
+                reason: standard.name,
+              );
               for (var c = 1; c <= 5; c++) {
-                expect(rows[r][c], greaterThanOrEqualTo(rows[r - 1][c]),
-                    reason: '${standard.name} sloupec $c');
+                expect(
+                  rows[r][c],
+                  greaterThanOrEqualTo(rows[r - 1][c]),
+                  reason: '${standard.name} sloupec $c',
+                );
               }
             }
           }
@@ -543,8 +674,11 @@ void main() {
 
         final signature = '${standard.data.male}|${standard.data.female}';
         final other = signatures[signature];
-        expect(other, isNull,
-            reason: '${standard.name} ma stejna data jako $other');
+        expect(
+          other,
+          isNull,
+          reason: '${standard.name} ma stejna data jako $other',
+        );
         signatures[signature] = standard.name;
       }
     });

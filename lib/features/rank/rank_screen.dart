@@ -46,14 +46,10 @@ class RankScreen extends ConsumerWidget {
         onRefresh: () => _refresh(ref),
         edgeOffset: 8,
         child: report.when(
-          loading: () => const _CenteredScroll(
-            child: CircularProgressIndicator(),
-          ),
+          loading: () =>
+              const _CenteredScroll(child: CircularProgressIndicator()),
           error: (error, _) => _CenteredScroll(
-            child: _ErrorState(
-              message: '$error',
-              onRetry: () => _refresh(ref),
-            ),
+            child: _ErrorState(message: '$error', onRetry: () => _refresh(ref)),
           ),
           data: (data) => _RankBody(report: data),
         ),
@@ -74,10 +70,6 @@ class _RankBody extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
       children: [
         _OverallCard(report: report),
-        if (!report.hasBodyWeight) ...[
-          const SizedBox(height: 14),
-          const _MissingWeightCard(),
-        ],
         const SizedBox(height: 26),
         _SectionHeader(
           title: 'Muscle groups',
@@ -136,15 +128,6 @@ class _OverallCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(28),
         gradient: AppTheme.heroGradient,
         border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
-        boxShadow: rank == null
-            ? null
-            : [
-                BoxShadow(
-                  color: rank.tier.color.withValues(alpha: 0.12),
-                  blurRadius: 44,
-                  offset: const Offset(0, 14),
-                ),
-              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -289,69 +272,6 @@ class _UnlockBar extends StatelessWidget {
   }
 }
 
-class _MissingWeightCard extends StatelessWidget {
-  const _MissingWeightCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        color: AppTheme.surface,
-        border: Border.all(color: AppTheme.accent.withValues(alpha: 0.28)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppTheme.accent.withValues(alpha: 0.14),
-            ),
-            child: const Icon(
-              Icons.monitor_weight_outlined,
-              size: 20,
-              color: AppTheme.accentBright,
-            ),
-          ),
-          const SizedBox(width: 12),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Add your bodyweight',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-                ),
-                SizedBox(height: 3),
-                Text(
-                  'Ranks compare your lifts with lifters of the same weight.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.35,
-                    color: AppTheme.textMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          TextButton(
-            onPressed: () => context.push('/profile/edit'),
-            child: const Text('Add'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ============================================================
-//  Skupiny a podsvaly
-// ============================================================
-
 class _GroupCard extends StatelessWidget {
   const _GroupCard({required this.group});
 
@@ -416,8 +336,7 @@ class _GroupCard extends StatelessWidget {
                               ),
                             if (group.rank != null)
                               TextSpan(
-                                text:
-                                    '  ·  ${group.rankedExercises} ranked',
+                                text: '  ·  ${group.rankedExercises} ranked',
                                 style: const TextStyle(
                                   fontSize: 11,
                                   color: AppTheme.textMuted,
@@ -698,8 +617,8 @@ class _FooterNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Text(
-      'Ranks come from your own workout history and bodyweight — there is no '
-      'leaderboard. Only completed working sets count; warm-ups are ignored.',
+      'Ranks come from your own workout history — there is no leaderboard. '
+      'Only completed working sets count; warm-ups are ignored.',
       style: TextStyle(fontSize: 11, height: 1.5, color: AppTheme.textMuted),
     );
   }
@@ -800,8 +719,8 @@ Future<void> showRankInfoSheet(BuildContext context) {
           ),
           const SizedBox(height: 6),
           const Text(
-            'Every lift is compared with lifters of the same bodyweight. '
-            'Your rank is built from the bottom up: exercise → sub-muscle → '
+            'Every lift has fixed strength standards for men and women, the same '
+            'for everyone. Your rank is built from the bottom up: exercise → sub-muscle → '
             'muscle group → overall rank.',
             style: TextStyle(
               fontSize: 13,
@@ -831,12 +750,11 @@ Future<void> showRankInfoSheet(BuildContext context) {
           ),
           const _InfoBullet(
             'Each set is converted to an estimated 1RM, then compared with '
-            'the Strength Level table for your sex and exact bodyweight.',
+            'the fixed standards for your sex.',
           ),
           const _InfoBullet(
-            'An exercise uses the best set from your last 3 sessions, up to '
-            '12 weeks back. It never drops below 85 % of your all-time best, '
-            'so a break does not cost you a rank.',
+            'An exercise rank comes from your best set ever, so it never '
+            'goes down — a break or a bad day does not cost you a rank.',
           ),
           const _InfoBullet(
             'A sub-muscle is a weighted average of its exercises (more sets = '
@@ -860,11 +778,12 @@ Future<void> showRankInfoSheet(BuildContext context) {
               border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
             ),
             child: const Text(
-              'Thresholds come from Strength Level\'s public by-bodyweight '
-              'tables for men and women. Their five published levels (5th, '
-              '20th, 50th, 80th and 95th percentile) anchor the rank '
-              'boundaries; divisions are interpolated between them. Machine '
-              'leverage varies between gyms.',
+              'Thresholds are based on Strength Level\'s public tables for men '
+              'and women (a reference bodyweight of 80 kg for men and 65 kg '
+              'for women). Their five published levels (5th, 20th, 50th, '
+              '80th and 95th percentile) anchor the rank boundaries; '
+              'divisions are interpolated between them. Machine leverage '
+              'varies between gyms.',
               style: TextStyle(
                 fontSize: 11,
                 height: 1.5,

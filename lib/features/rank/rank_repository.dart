@@ -21,9 +21,6 @@ final rankReportProvider = FutureProvider.autoDispose<RankReport>((ref) async {
       .maybeSingle();
 
   final bodyWeightKg = (userRow?['body_weight_kg'] as num?)?.toDouble();
-  if (bodyWeightKg == null || bodyWeightKg <= 0) {
-    return const RankReport.empty();
-  }
   final sex = RankSex.fromDatabase(userRow?['sex'] as String?);
 
   final workouts = <Map<String, dynamic>>[];

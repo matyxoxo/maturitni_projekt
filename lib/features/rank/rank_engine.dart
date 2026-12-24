@@ -6,14 +6,10 @@ import 'rank_standards.dart';
 /// Global rank se odemkne až od tohoto počtu rankovaných cviků.
 const int kRankGlobalUnlockCount = 10;
 
-/// Jak dlouho dopředu se berou série pro výpočet ranku.
+/// Okno, ve kterém se počítají série pro "čerstvost" a váhu cviku ve svalu.
+///
+/// Na samotný rank cviku nemá vliv – ten je trvalý (nejlepší e1RM všech dob).
 const int kRankWindowDays = 84; // 12 týdnů
-
-/// Z kolika posledních tréninků se počítá průměr.
-const int kRankSessionCount = 3;
-
-/// Rank nikdy neklesne pod tento podíl historického maxima.
-const double kRankFloorFactor = 0.85;
 
 /// Pořadí skupin v UI.
 const List<String> kRankGroupOrder = [
@@ -120,10 +116,10 @@ class RankedExercise {
 
   final RankValue rank;
 
-  /// Skóre = e1RM / váha^0,67.
+  /// Skóre = nejlepší e1RM všech dob v kg (porovnává se přímo s prahy).
   final double score;
 
-  /// e1RM, ze kterého rank vznikl (po vyhlazení a podlaze).
+  /// e1RM, ze kterého rank vznikl (nejlepší všech dob).
   final double e1rmKg;
 
   /// Nejlepší série, ze které se počítalo (váha jedné činky u jednoruček).
@@ -134,7 +130,7 @@ class RankedExercise {
   final DateTime lastPerformedAt;
   final bool perHand;
 
-  /// Skóre z posledního tréninku (bez vyhlazení).
+  /// e1RM z posledního tréninku (jen informativní, rank se z něj nepočítá).
   final double latestScore;
 
   final double allTimeE1rmKg;
@@ -189,13 +185,13 @@ class RankReport {
   });
 
   const RankReport.empty()
-      : bodyWeightKg = null,
-        sex = RankSex.male,
-        global = null,
-        groups = const [],
-        rankedExerciseCount = 0,
-        rankedSets12w = 0,
-        notRankedExerciseNames = const [];
+    : bodyWeightKg = null,
+      sex = RankSex.male,
+      global = null,
+      groups = const [],
+      rankedExerciseCount = 0,
+      rankedSets12w = 0,
+      notRankedExerciseNames = const [];
 
   final double? bodyWeightKg;
   final RankSex sex;
@@ -207,6 +203,7 @@ class RankReport {
   /// Cviky, které uživatel dělal, ale zatím nemají standard.
   final List<String> notRankedExerciseNames;
 
+  /// Rank na váze těla nezávisí; váha se jen ukládá do reportu.
   bool get hasBodyWeight => bodyWeightKg != null && bodyWeightKg! > 0;
 
   bool get globalUnlocked =>
@@ -295,13 +292,8 @@ RankReport buildRankReport({
   RankSex sex = RankSex.male,
   DateTime? now,
 }) {
-  if (bodyWeightKg == null || bodyWeightKg <= 0) {
-    return RankReport.empty();
-  }
-
   final current = now ?? DateTime.now();
   final cutoff = current.subtract(const Duration(days: kRankWindowDays));
-  final bwScore = math.pow(bodyWeightKg, 0.67).toDouble();
 
   final ranked = <RankedExercise>[];
   final notRanked = <String>[];
@@ -348,43 +340,21 @@ RankReport buildRankReport({
     if (bests.isEmpty) continue;
     bests.sort((a, b) => b.date.compareTo(a.date));
 
-    final allTimeBest = bests
-        .map((best) => best.e1rmKg)
-        .reduce((a, b) => a > b ? a : b);
-    final recent = bests
-        .where((best) => !best.date.isBefore(cutoff))
-        .take(kRankSessionCount)
-        .toList();
-
-    // Vyhlazení: nejnovější trénink má největší váhu, ale jeden
-    // povedený den tě nevyšvihne a jeden slabý tě neshodí.
-    var smoothed = 0.0;
-    var usedWeight = 0.0;
-    const weights = [0.5, 0.3, 0.2];
-    for (var i = 0; i < recent.length; i++) {
-      smoothed += recent[i].e1rmKg * weights[i];
-      usedWeight += weights[i];
+    // Rank je trvalý: bere se nejlepší série, jakou jsi kdy udělal.
+    var best = bests.first;
+    for (final session in bests) {
+      if (session.e1rmKg > best.e1rmKg) best = session;
     }
-
-    final floor = allTimeBest * kRankFloorFactor;
-    final e1rm = recent.isEmpty
-        ? floor
-        : math.max(smoothed / usedWeight, floor);
-
-    final score = e1rm / bwScore;
-    final scale = standard.scaleFor(bodyWeightKg: bodyWeightKg, sex: sex);
-    final rank = scale.rankForScore(score);
-
-    final display = recent.isNotEmpty ? recent.first : bests.first;
-    final latestScore = bests.first.e1rmKg / bwScore;
+    final e1rm = best.e1rmKg;
+    final scale = standard.scaleFor(sex: sex);
+    final rank = scale.rankForScore(e1rm);
 
     String? nextRankLabel;
     double? nextE1rmKg;
     if (rank.tier != RankTier.alpha) {
       final nextPoints = rank.tier.index * 3 + rank.division!;
-      final nextScore = scale.scoreAt(nextPoints.toDouble());
       nextRankLabel = RankValue(nextPoints.toDouble()).label;
-      nextE1rmKg = nextScore * bwScore;
+      nextE1rmKg = scale.scoreAt(nextPoints.toDouble());
     }
 
     rankedSets12w += sets12w;
@@ -394,15 +364,15 @@ RankReport buildRankReport({
         group: group,
         muscle: muscle,
         rank: rank,
-        score: score,
+        score: e1rm,
         e1rmKg: e1rm,
-        bestWeightKg: display.weightKg,
-        bestReps: display.reps,
+        bestWeightKg: best.weightKg,
+        bestReps: best.reps,
         sets12w: sets12w,
         lastPerformedAt: bests.first.date,
         perHand: standard.perHand,
-        latestScore: latestScore,
-        allTimeE1rmKg: allTimeBest,
+        latestScore: bests.first.e1rmKg,
+        allTimeE1rmKg: e1rm,
         nextRankLabel: nextRankLabel,
         nextE1rmKg: nextE1rmKg,
       ),
@@ -416,10 +386,11 @@ RankReport buildRankReport({
     final muscles = <RankMuscle>[];
 
     for (final muscleName in kRankMusclesByGroup[groupName]!) {
-      final exercises = ranked
-          .where((e) => e.group == groupName && e.muscle == muscleName)
-          .toList()
-        ..sort((a, b) => b.rank.points.compareTo(a.rank.points));
+      final exercises =
+          ranked
+              .where((e) => e.group == groupName && e.muscle == muscleName)
+              .toList()
+            ..sort((a, b) => b.rank.points.compareTo(a.rank.points));
 
       double? musclePoints;
       if (exercises.isNotEmpty) {
@@ -454,9 +425,7 @@ RankReport buildRankReport({
                 available.length,
           );
 
-    groups.add(
-      RankGroup(name: groupName, rank: groupRank, muscles: muscles),
-    );
+    groups.add(RankGroup(name: groupName, rank: groupRank, muscles: muscles));
   }
 
   // ---------- Global ----------

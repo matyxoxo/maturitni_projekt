@@ -105,15 +105,6 @@ class _MuscleHeader extends StatelessWidget {
         borderRadius: BorderRadius.circular(26),
         gradient: AppTheme.heroGradient,
         border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
-        boxShadow: rank == null
-            ? null
-            : [
-                BoxShadow(
-                  color: color.withValues(alpha: 0.1),
-                  blurRadius: 36,
-                  offset: const Offset(0, 12),
-                ),
-              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

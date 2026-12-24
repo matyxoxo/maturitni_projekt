@@ -51,15 +51,6 @@ class _TiersHeader extends StatelessWidget {
         borderRadius: BorderRadius.circular(28),
         gradient: AppTheme.heroGradient,
         border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
-        boxShadow: current == null
-            ? null
-            : [
-                BoxShadow(
-                  color: color.withValues(alpha: 0.14),
-                  blurRadius: 40,
-                  offset: const Offset(0, 14),
-                ),
-              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -176,19 +167,7 @@ class _TierCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: isCurrent
-              ? [
-                  color.withValues(alpha: 0.22),
-                  color.withValues(alpha: 0.05),
-                ]
-              : [
-                  color.withValues(alpha: 0.1),
-                  AppTheme.surface,
-                ],
-        ),
+        color: isCurrent ? color.withValues(alpha: 0.14) : AppTheme.surface,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: isCurrent
@@ -196,15 +175,6 @@ class _TierCard extends StatelessWidget {
               : color.withValues(alpha: 0.18),
           width: isCurrent ? 1.4 : 1,
         ),
-        boxShadow: isCurrent
-            ? [
-                BoxShadow(
-                  color: color.withValues(alpha: 0.16),
-                  blurRadius: 28,
-                  offset: const Offset(0, 10),
-                ),
-              ]
-            : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -373,7 +343,7 @@ class _TiersNote extends StatelessWidget {
           ),
           SizedBox(height: 8),
           Text(
-            'Every lift is scored for your sex and exact bodyweight. Exercise '
+            'Every lift is scored against fixed standards for your sex. Exercise '
             'ranks roll up into sub-muscles, sub-muscles into muscle groups, '
             'and the overall rank is the average of all six groups. It unlocks '
             'at 10 ranked exercises.',
@@ -385,8 +355,8 @@ class _TiersNote extends StatelessWidget {
           ),
           SizedBox(height: 10),
           Text(
-            'Thresholds come from Strength Level\'s public by-bodyweight '
-            'tables. Divisions are interpolated between their published '
+            'Thresholds are based on Strength Level\'s public tables. '
+            'Divisions are interpolated between their published '
             'percentiles.',
             style: TextStyle(
               fontSize: 11,
