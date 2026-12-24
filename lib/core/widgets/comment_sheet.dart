@@ -1,3 +1,4 @@
+import '../errors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -137,7 +138,7 @@ class _CommentSheetState extends ConsumerState<CommentSheet> {
                     const Center(child: CircularProgressIndicator()),
                 error: (err, _) => Center(
                   child: Text(
-                    'Error: $err',
+                    friendlyError(err),
                     style: const TextStyle(color: AppTheme.textMuted),
                   ),
                 ),

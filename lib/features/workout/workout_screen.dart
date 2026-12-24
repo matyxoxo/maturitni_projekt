@@ -1,3 +1,4 @@
+import '../../core/errors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -144,7 +145,7 @@ class WorkoutScreen extends ConsumerWidget {
               child: Center(child: CircularProgressIndicator()),
             ),
             error: (err, _) => Text(
-              'Error: $err',
+              friendlyError(err),
               style: const TextStyle(color: AppTheme.textMuted),
             ),
             data: (routines) {

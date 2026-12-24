@@ -1,3 +1,4 @@
+import '../../core/errors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -49,7 +50,7 @@ class RankScreen extends ConsumerWidget {
           loading: () =>
               const _CenteredScroll(child: CircularProgressIndicator()),
           error: (error, _) => _CenteredScroll(
-            child: _ErrorState(message: '$error', onRetry: () => _refresh(ref)),
+            child: _ErrorState(message: friendlyError(error), onRetry: () => _refresh(ref)),
           ),
           data: (data) => _RankBody(report: data),
         ),

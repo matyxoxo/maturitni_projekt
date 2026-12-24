@@ -1,3 +1,4 @@
+import '../../core/errors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -30,7 +31,7 @@ class HomeScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Home')),
       body: feedAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error: $err')),
+        error: (err, _) => Center(child: Text(friendlyError(err))),
         data: (workouts) {
           if (workouts.isEmpty) {
             return RefreshIndicator(

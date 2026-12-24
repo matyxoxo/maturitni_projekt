@@ -1,3 +1,4 @@
+import '../../core/errors.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -1762,7 +1763,7 @@ class _UserWorkoutsSection extends ConsumerWidget {
             child: Center(child: CircularProgressIndicator()),
           ),
           error: (err, _) => Text(
-            'Error: $err',
+            friendlyError(err),
             style: const TextStyle(color: AppTheme.textMuted),
           ),
           data: (workouts) {

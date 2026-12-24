@@ -1,3 +1,4 @@
+import '../../core/errors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -32,7 +33,7 @@ class FollowListScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) => Center(
           child: Text(
-            'Error: $err',
+            friendlyError(err),
             style: const TextStyle(color: AppTheme.textMuted),
           ),
         ),

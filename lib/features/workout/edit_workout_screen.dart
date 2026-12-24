@@ -1,3 +1,4 @@
+import '../../core/errors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -265,7 +266,7 @@ class _EditWorkoutScreenState extends ConsumerState<EditWorkoutScreen> {
         ),
         body: detailAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, _) => Center(child: Text('Error: $err')),
+          error: (err, _) => Center(child: Text(friendlyError(err))),
           data: (detail) {
             _initFrom(detail);
             return ListView(

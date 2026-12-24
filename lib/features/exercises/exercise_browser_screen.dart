@@ -1,3 +1,4 @@
+import '../../core/errors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -47,7 +48,7 @@ class _ExerciseBrowserScreenState
                   child: CircularProgressIndicator(),
                 ),
               ),
-              error: (err, _) => Center(child: Text('Error: $err')),
+              error: (err, _) => Center(child: Text(friendlyError(err))),
               data: (_) => _MuscleGroupChips(
                 groups: ref.watch(muscleGroupsProvider),
                 selected: _selectedGroup,
@@ -59,7 +60,7 @@ class _ExerciseBrowserScreenState
           Expanded(
             child: exercisesAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Center(child: Text('Error: $err')),
+              error: (err, _) => Center(child: Text(friendlyError(err))),
               data: (exercises) {
                 final filtered = filterExercises(
                   exercises,
