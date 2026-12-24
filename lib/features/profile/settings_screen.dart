@@ -37,9 +37,8 @@ class SettingsScreen extends ConsumerWidget {
         .read(authControllerProvider.notifier)
         .deleteAccount();
     if (error != null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
     }
   }
 
@@ -76,11 +75,9 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                       const Divider(height: 1),
                       _InfoTile(
-                        icon: Icons.monitor_weight_outlined,
-                        title: 'Body weight',
-                        value: profile?.bodyWeightKg != null
-                            ? '${profile!.bodyWeightKg} kg'
-                            : 'Not set',
+                        icon: Icons.emoji_events_outlined,
+                        title: 'Standards',
+                        value: profile?.sex?.label ?? 'Not set',
                       ),
                     ],
                   ),
@@ -163,10 +160,7 @@ class _InfoTile extends StatelessWidget {
       ),
       title: Text(
         title,
-        style: const TextStyle(
-          fontSize: 13.5,
-          fontWeight: FontWeight.w600,
-        ),
+        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
       ),
       subtitle: Padding(
         padding: const EdgeInsets.only(top: 2),
@@ -174,10 +168,7 @@ class _InfoTile extends StatelessWidget {
           value,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: 12.5,
-            color: AppTheme.textMuted,
-          ),
+          style: const TextStyle(fontSize: 12.5, color: AppTheme.textMuted),
         ),
       ),
     );

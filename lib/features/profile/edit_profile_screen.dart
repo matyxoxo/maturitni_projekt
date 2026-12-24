@@ -29,7 +29,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _usernameController;
   late final TextEditingController _fullNameController;
-  late final TextEditingController _weightController;
   late final TextEditingController _photoUrlController;
   RankSex? _sex;
   bool _loading = false;
@@ -41,7 +40,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     super.initState();
     _usernameController = TextEditingController();
     _fullNameController = TextEditingController();
-    _weightController = TextEditingController();
     _photoUrlController = TextEditingController();
   }
 
@@ -49,7 +47,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   void dispose() {
     _usernameController.dispose();
     _fullNameController.dispose();
-    _weightController.dispose();
     _photoUrlController.dispose();
     super.dispose();
   }
@@ -59,9 +56,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     _initialized = true;
     _usernameController.text = profile.username;
     _fullNameController.text = profile.fullName ?? '';
-    _weightController.text = profile.bodyWeightKg != null
-        ? '${profile.bodyWeightKg}'
-        : '';
     _photoUrlController.text = profile.profilePhotoUrl ?? '';
     _sex = profile.sex;
   }
@@ -166,23 +160,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     final username = _usernameController.text.trim();
     final fullName = _fullNameController.text.trim();
     final photoUrl = _photoUrlController.text.trim();
-    final weightText = _weightController.text.trim().replaceAll(',', '.');
-
-    double? weight;
-    if (weightText.isNotEmpty) {
-      weight = double.tryParse(weightText);
-      if (weight == null || weight < 30 || weight > 300) {
-        setState(() => _loading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Weight must be 30-300 kg.')),
-        );
-        return;
-      }
-    }
 
     final error = await updateProfile(
       username: username != profile.username ? username : null,
-      bodyWeightKg: weight != profile.bodyWeightKg ? weight : null,
       sex: _sex != profile.sex ? _sex : null,
       fullName: fullName != (profile.fullName ?? '') ? fullName : null,
       profilePhotoUrl: photoUrl != (profile.profilePhotoUrl ?? '')
@@ -336,17 +316,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Full name',
                     prefixIcon: Icon(Icons.badge_outlined),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: _weightController,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: const InputDecoration(
-                    labelText: 'Body weight (kg)',
-                    prefixIcon: Icon(Icons.monitor_weight_outlined),
                   ),
                 ),
                 const SizedBox(height: 18),

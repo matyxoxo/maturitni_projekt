@@ -7,15 +7,15 @@ import '../auth/auth_controller.dart';
 import '../rank/rank_model.dart';
 import '../rank/rank_widgets.dart';
 
-class WeightScreen extends ConsumerStatefulWidget {
-  const WeightScreen({super.key});
+/// Onboarding: volba tabulky standardů (muži / ženy) pro výpočet ranků.
+class SexScreen extends ConsumerStatefulWidget {
+  const SexScreen({super.key});
 
   @override
-  ConsumerState<WeightScreen> createState() => _WeightScreenState();
+  ConsumerState<SexScreen> createState() => _SexScreenState();
 }
 
-class _WeightScreenState extends ConsumerState<WeightScreen> {
-  final _controller = TextEditingController();
+class _SexScreenState extends ConsumerState<SexScreen> {
   RankSex? _sex;
   bool _loading = false;
   bool _loadingProfile = true;
@@ -26,14 +26,7 @@ class _WeightScreenState extends ConsumerState<WeightScreen> {
     _loadExisting();
   }
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  /// Při návratu na obrazovku (např. doplnění pohlaví u staršího účtu)
-  /// předvyplní, co už v profilu je.
+  /// Při návratu na obrazovku předvyplní, co už v profilu je.
   Future<void> _loadExisting() async {
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) {
@@ -43,23 +36,17 @@ class _WeightScreenState extends ConsumerState<WeightScreen> {
     try {
       final row = await Supabase.instance.client
           .from('users')
-          .select('body_weight_kg, sex')
+          .select('sex')
           .eq('id', user.id)
           .maybeSingle();
       if (!mounted) return;
-      final weight = (row?['body_weight_kg'] as num?)?.toDouble();
       final sex = row?['sex'] as String?;
       setState(() {
-        if (weight != null) {
-          _controller.text = weight % 1 == 0
-              ? weight.toInt().toString()
-              : weight.toString();
-        }
         _sex = sex == 'male'
             ? RankSex.male
             : sex == 'female'
-                ? RankSex.female
-                : null;
+            ? RankSex.female
+            : null;
         _loadingProfile = false;
       });
     } catch (_) {
@@ -68,23 +55,16 @@ class _WeightScreenState extends ConsumerState<WeightScreen> {
   }
 
   Future<void> _save() async {
-    final parsed = double.tryParse(_controller.text.replaceAll(',', '.'));
-    if (parsed == null || !parsed.isFinite) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a valid number.')),
-      );
-      return;
-    }
     if (_sex == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Select your standards.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Select your standards.')));
       return;
     }
     setState(() => _loading = true);
     final error = await ref
         .read(authControllerProvider.notifier)
-        .saveOnboarding(weightKg: parsed, sex: _sex!);
+        .saveSex(_sex!);
     if (!mounted) return;
     setState(() => _loading = false);
     if (error != null) {
@@ -96,9 +76,7 @@ class _WeightScreenState extends ConsumerState<WeightScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loadingProfile) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     return Scaffold(
@@ -120,14 +98,14 @@ class _WeightScreenState extends ConsumerState<WeightScreen> {
                     ),
                   ),
                   child: const Icon(
-                    Icons.monitor_weight_outlined,
+                    Icons.emoji_events_outlined,
                     size: 26,
                     color: AppTheme.accentBright,
                   ),
                 ),
                 const SizedBox(height: 20),
                 const Text(
-                  'Your body weight',
+                  'Your standards',
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.w800,
@@ -137,9 +115,9 @@ class _WeightScreenState extends ConsumerState<WeightScreen> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'We compare your lifts with lifters of the same bodyweight. '
-                  'Standards differ for men and women, so pick the table that '
-                  'applies to you.',
+                  'Standards differ for men and women, so pick the table '
+                  'that applies to you. Your rank depends only on your best '
+                  'lifts, not on your weight or height.',
                   style: TextStyle(
                     color: AppTheme.textMuted,
                     fontSize: 14,
@@ -147,29 +125,9 @@ class _WeightScreenState extends ConsumerState<WeightScreen> {
                   ),
                 ),
                 const SizedBox(height: 32),
-                TextField(
-                  controller: _controller,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(
-                    labelText: 'Weight (kg)',
-                    suffixText: 'kg',
-                  ),
-                ),
-                const SizedBox(height: 18),
                 RankSexSelector(
                   value: _sex,
                   onChanged: (sex) => setState(() => _sex = sex),
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Strength Level publishes separate men\'s and women\'s '
-                  'by-bodyweight tables. This picks the right one.',
-                  style: TextStyle(
-                    fontSize: 11,
-                    height: 1.4,
-                    color: AppTheme.textMuted,
-                  ),
                 ),
                 const SizedBox(height: 24),
                 FilledButton(

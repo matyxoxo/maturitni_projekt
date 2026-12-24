@@ -18,10 +18,7 @@ void main() {
     });
 
     test('cannot open the new password page without a recovery link', () {
-      expect(
-        authRedirect(AppAuthStatus.signedOut, '/new-password'),
-        '/login',
-      );
+      expect(authRedirect(AppAuthStatus.signedOut, '/new-password'), '/login');
     });
   });
 
@@ -48,15 +45,9 @@ void main() {
       expect(authRedirect(AppAuthStatus.needsUsername, '/onboarding'), isNull);
     });
 
-    test('missing weight goes to weight page', () {
-      expect(
-        authRedirect(AppAuthStatus.needsWeight, '/home'),
-        '/onboarding-weight',
-      );
-      expect(
-        authRedirect(AppAuthStatus.needsWeight, '/onboarding-weight'),
-        isNull,
-      );
+    test('missing sex goes to the standards page', () {
+      expect(authRedirect(AppAuthStatus.needsSex, '/home'), '/onboarding-sex');
+      expect(authRedirect(AppAuthStatus.needsSex, '/onboarding-sex'), isNull);
     });
   });
 
@@ -67,7 +58,7 @@ void main() {
         '/signup',
         '/reset-password',
         '/onboarding',
-        '/onboarding-weight',
+        '/onboarding-sex',
         '/splash',
         '/new-password',
       ]) {

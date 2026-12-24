@@ -16,11 +16,10 @@ final rankReportProvider = FutureProvider.autoDispose<RankReport>((ref) async {
 
   final userRow = await client
       .from('users')
-      .select('body_weight_kg, sex')
+      .select('sex')
       .eq('id', userId)
       .maybeSingle();
 
-  final bodyWeightKg = (userRow?['body_weight_kg'] as num?)?.toDouble();
   final sex = RankSex.fromDatabase(userRow?['sex'] as String?);
 
   final workouts = <Map<String, dynamic>>[];
@@ -53,11 +52,7 @@ final rankReportProvider = FutureProvider.autoDispose<RankReport>((ref) async {
     from += pageSize;
   }
 
-  return buildRankReport(
-    history: _buildHistory(workouts),
-    bodyWeightKg: bodyWeightKg,
-    sex: sex,
-  );
+  return buildRankReport(history: _buildHistory(workouts), sex: sex);
 });
 
 class _HistoryBuilder {
@@ -82,9 +77,9 @@ List<RankExerciseHistory> _buildHistory(List<Map<String, dynamic>> workouts) {
       final name = exercise?['exercise_name'] as String?;
       if (exercise == null || name == null || name.isEmpty) continue;
 
-      final subMuscleRow = exercise['sub_muscle_groups'] as Map<String, dynamic>?;
-      final groupRow =
-          subMuscleRow?['muscle_groups'] as Map<String, dynamic>?;
+      final subMuscleRow =
+          exercise['sub_muscle_groups'] as Map<String, dynamic>?;
+      final groupRow = subMuscleRow?['muscle_groups'] as Map<String, dynamic>?;
 
       final sets = <RankSetLog>[
         for (final raw

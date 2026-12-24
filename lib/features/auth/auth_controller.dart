@@ -18,7 +18,7 @@ enum AppAuthStatus {
   loading,
   signedOut,
   needsUsername,
-  needsWeight,
+  needsSex,
 
   /// Uzivatel prisel z odkazu v e-mailu a musi zadat nove heslo.
   passwordRecovery,
@@ -91,13 +91,13 @@ class AuthController extends Notifier<AppAuthStatus> {
     try {
       final row = await _client
           .from('users')
-          .select('username, body_weight_kg, sex')
+          .select('username, sex')
           .eq('id', session.user.id)
           .maybeSingle();
       if (row == null) {
         state = AppAuthStatus.needsUsername;
-      } else if (row['body_weight_kg'] == null || row['sex'] == null) {
-        state = AppAuthStatus.needsWeight;
+      } else if (row['sex'] == null) {
+        state = AppAuthStatus.needsSex;
       } else {
         state = AppAuthStatus.ready;
       }
@@ -272,23 +272,17 @@ class AuthController extends Notifier<AppAuthStatus> {
     }
   }
 
-  /// Uloží váhu těla a pohlaví během onboardingu.
+  /// Uloží pohlaví (výběr tabulky standardů) během onboardingu.
   ///
-  /// Obojí ovlivňuje rank (tabulky Strength Levelu jsou zvlášť pro muže
-  /// a ženy), takže se ukládá jedním dotazem a rank se hned přepočítá.
-  Future<String?> saveOnboarding({
-    required double weightKg,
-    required RankSex sex,
-  }) async {
+  /// Ovlivňuje rank (tabulky Strength Levelu jsou zvlášť pro muže a ženy),
+  /// takže se rank hned přepočítá.
+  Future<String?> saveSex(RankSex sex) async {
     final session = _client.auth.currentSession;
     if (session == null) return 'Not signed in.';
-    if (!weightKg.isFinite || weightKg < 30 || weightKg > 300) {
-      return 'Weight must be between 30 and 300 kg.';
-    }
     try {
       await _client
           .from('users')
-          .update({'body_weight_kg': weightKg, 'sex': sex.databaseValue})
+          .update({'sex': sex.databaseValue})
           .eq('id', session.user.id);
       await refresh();
       ref.invalidate(rankReportProvider);

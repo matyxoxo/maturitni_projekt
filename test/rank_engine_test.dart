@@ -31,11 +31,9 @@ RankExerciseHistory _history(
 
 RankReport _report(
   List<RankExerciseHistory> history, {
-  double bodyWeightKg = 98,
   RankSex sex = RankSex.male,
 }) => buildRankReport(
   history: history,
-  bodyWeightKg: bodyWeightKg,
   sex: sex,
   now: _now,
 );
@@ -95,21 +93,6 @@ void main() {
       for (var i = 0; i < expected.length; i++) {
         expect(scale.thresholds[i], closeTo(expected[i], 1), reason: 'prah $i');
       }
-    });
-
-    test('vaha tela na rank nema vliv', () {
-      final session = [
-        _session(1, [(100, 2)]),
-      ];
-      final heavy = _report([_history('Barbell Bench Press', session)]);
-      final light = _report([
-        _history('Barbell Bench Press', session),
-      ], bodyWeightKg: 60);
-
-      expect(
-        _exercise(light, 'Barbell Bench Press').rank.points,
-        closeTo(_exercise(heavy, 'Barbell Bench Press').rank.points, 1e-9),
-      );
     });
 
     test('rank je hned po prvnim treninku', () {
@@ -444,16 +427,11 @@ void main() {
       );
     });
 
-    test('vaha tela neni pro rank potreba', () {
-      final report = buildRankReport(
-        history: tenExercises(),
-        bodyWeightKg: null,
-        now: _now,
-      );
+    test('rank se pocita bez vahy tela', () {
+      final report = buildRankReport(history: tenExercises(), now: _now);
 
       expect(report.global, isNotNull);
       expect(report.groups, isNotEmpty);
-      expect(report.hasBodyWeight, isFalse);
     });
   });
 

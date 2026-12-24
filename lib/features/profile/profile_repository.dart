@@ -14,7 +14,6 @@ class ProfileData {
   const ProfileData({
     required this.username,
     required this.email,
-    required this.bodyWeightKg,
     required this.profilePhotoUrl,
     required this.fullName,
     required this.memberSince,
@@ -27,7 +26,6 @@ class ProfileData {
 
   final String username;
   final String email;
-  final double? bodyWeightKg;
   final String? profilePhotoUrl;
   final String? fullName;
 
@@ -53,9 +51,7 @@ final profileProvider = FutureProvider.family<ProfileData, String>((
 
   final userRow = await client
       .from('users')
-      .select(
-        'username, email, body_weight_kg, sex, profile_photo_url, full_name, created_at',
-      )
+      .select('username, email, sex, profile_photo_url, full_name, created_at')
       .eq('id', userId)
       .single();
 
@@ -95,7 +91,6 @@ final profileProvider = FutureProvider.family<ProfileData, String>((
   return ProfileData(
     username: userRow['username'] as String,
     email: userRow['email'] as String,
-    bodyWeightKg: (userRow['body_weight_kg'] as num?)?.toDouble(),
     sex: switch (userRow['sex'] as String?) {
       'male' => RankSex.male,
       'female' => RankSex.female,
@@ -502,7 +497,6 @@ class PublicUser {
 /// Ulozi upravene udaje profilu. Vrati chybovou hlasku nebo null pri uspechu.
 Future<String?> updateProfile({
   String? username,
-  double? bodyWeightKg,
   RankSex? sex,
   String? fullName,
   String? profilePhotoUrl,
@@ -513,7 +507,6 @@ Future<String?> updateProfile({
 
   final updates = <String, dynamic>{};
   if (username != null) updates['username'] = username;
-  if (bodyWeightKg != null) updates['body_weight_kg'] = bodyWeightKg;
   if (sex != null) updates['sex'] = sex.databaseValue;
   if (fullName != null) updates['full_name'] = fullName;
   if (profilePhotoUrl != null) updates['profile_photo_url'] = profilePhotoUrl;

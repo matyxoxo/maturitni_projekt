@@ -46,7 +46,6 @@ void main() {
             (ref, id) async => ProfileData(
               username: 'friend',
               email: 'friend@example.com',
-              bodyWeightKg: 80,
               profilePhotoUrl: null,
               fullName: 'Friend Name',
               memberSince: DateTime(2025, 1, 1),

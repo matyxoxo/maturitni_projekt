@@ -12,7 +12,7 @@ import '../features/auth/signup_screen.dart';
 import '../features/exercises/exercise_browser_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/onboarding/username_screen.dart';
-import '../features/onboarding/weight_screen.dart';
+import '../features/onboarding/sex_screen.dart';
 import '../features/profile/edit_profile_screen.dart';
 import '../features/profile/follow_list_screen.dart';
 import '../features/profile/profile_screen.dart';
@@ -43,7 +43,7 @@ class GoRouterRefreshStream extends ChangeNotifier {
 }
 
 const _authLocations = ['/login', '/signup', '/reset-password'];
-const _onboardingLocations = ['/onboarding', '/onboarding-weight'];
+const _onboardingLocations = ['/onboarding', '/onboarding-sex'];
 
 /// Kam presmerovat uzivatele podle stavu prihlaseni; `null` = zustat.
 String? authRedirect(AppAuthStatus status, String location) {
@@ -56,8 +56,8 @@ String? authRedirect(AppAuthStatus status, String location) {
       return location == '/new-password' ? null : '/new-password';
     case AppAuthStatus.needsUsername:
       return location == '/onboarding' ? null : '/onboarding';
-    case AppAuthStatus.needsWeight:
-      return location == '/onboarding-weight' ? null : '/onboarding-weight';
+    case AppAuthStatus.needsSex:
+      return location == '/onboarding-sex' ? null : '/onboarding-sex';
     case AppAuthStatus.ready:
       if (_authLocations.contains(location) ||
           location == '/new-password' ||
@@ -94,10 +94,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const NewPasswordScreen(),
       ),
       GoRoute(path: '/onboarding', builder: (_, _) => const UsernameScreen()),
-      GoRoute(
-        path: '/onboarding-weight',
-        builder: (_, _) => const WeightScreen(),
-      ),
+      GoRoute(path: '/onboarding-sex', builder: (_, _) => const SexScreen()),
       GoRoute(
         path: '/history/:id',
         builder: (_, state) =>

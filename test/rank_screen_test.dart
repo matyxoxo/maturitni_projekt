@@ -104,7 +104,6 @@ void main() {
 
     final report = buildRankReport(
       history: _tenExercises(),
-      bodyWeightKg: 98,
       now: _now,
     );
 
@@ -139,7 +138,6 @@ void main() {
 
     final report = buildRankReport(
       history: _tenExercises(),
-      bodyWeightKg: 98,
       now: _now,
     );
 
@@ -154,7 +152,6 @@ void main() {
   ) async {
     final report = buildRankReport(
       history: _tenExercises().take(4).toList(),
-      bodyWeightKg: 98,
       now: _now,
     );
 
@@ -175,7 +172,6 @@ void main() {
 
     final report = buildRankReport(
       history: _tenExercises(),
-      bodyWeightKg: 98,
       now: _now,
     );
 
@@ -203,7 +199,6 @@ void main() {
 
     final report = buildRankReport(
       history: _tenExercises(),
-      bodyWeightKg: 98,
       now: _now,
     );
 
@@ -233,7 +228,6 @@ void main() {
 
     final report = buildRankReport(
       history: _tenExercises(),
-      bodyWeightKg: 98,
       now: _now,
     );
 

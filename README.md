@@ -53,7 +53,7 @@ Aplikace poskytuje strukturované sledování tréninkového pokroku, výpočet 
   * **Hlavní svalová skupina:** Např. Ruce (*Gold III*)
   * **Podskupina svalů:** Např. Biceps (*Platinum II*)
   * **Konkrétní cvik:** Např. Preacher Curl (*Platinum III*)
-* **Trvalý rank:** Rank cviku se bere z nejlepšího odhadovaného jednoho opakování (1RM, upravený Epleyho vzorec `váha × (1 + (opakování − 1) / 30)`), jaké uživatel kdy udělal. Porovnává se přímo s tabulkami standardů (Strength Level) zvlášť pro muže a ženy. Váha těla na rank nemá vliv.
+* **Trvalý rank:** Rank cviku se bere z nejlepšího odhadovaného jednoho opakování (1RM, upravený Epleyho vzorec `váha × (1 + (opakování − 1) / 30)`), jaké uživatel kdy udělal. Porovnává se přímo s tabulkami standardů (Strength Level) zvlášť pro muže a ženy. Váha těla ani výška na rank nemají žádný vliv – aplikace je ani nevyžaduje. Rozhoduje jen nejlepší výkon a zvolená tabulka (muži / ženy).
 * **Stupně:** Iron, Bronze, Silver, Gold, Platinum, Diamond, Master, Grandmaster a Alpha, každý s podstupni.
 * **Varianty cviků:** Cviky bez vlastní tabulky (Smith machine, EZ tyč, jednoruční cviky na kladce) se hodnotí podle tabulky hlavního cviku vynásobené koeficientem.
 * **Celkový rank:** Odemkne se od 10 ohodnocených cviků.
@@ -66,7 +66,7 @@ Aplikace poskytuje strukturované sledování tréninkového pokroku, výpočet 
 ### 4. Účet a profil
 * Registrace a přihlášení e-mailem a heslem nebo přes Google (Supabase Auth).
 * **Reset hesla:** e-mail s odkazem otevře aplikaci (`alphalift://reset`), kde uživatel nastaví nové heslo a poté se přihlásí. Adresu je potřeba přidat do *Redirect URLs* v Supabase (Authentication → URL Configuration).
-* Onboarding: při prvním přihlášení si uživatel zvolí unikátní přezdívku (`username`), váhu a pohlaví.
+* Onboarding: při prvním přihlášení si uživatel zvolí unikátní přezdívku (`username`) a tabulku standardů (muži / ženy). Váhu ani výšku aplikace nevyžaduje.
 * **Profilová fotka:** pořízení foťákem nebo výběr z galerie, posun a přiblížení v kruhovém výřezu, uložení do Supabase Storage (bucket `avatars`).
 * **Smazání účtu:** v Nastavení; trvale smaže účet i všechna data (databázová funkce `delete_my_account`).
 
@@ -93,7 +93,7 @@ Tato hierarchie umožňuje efektivní vyhledávání cviků podle názvu i podle
 ## Přehled databázových tabulek
 
 1. **Uživatelé a sociální síť**
-   * `users`: Profilové údaje (unikátní přezdívka, celé jméno, fotka) a tělesná hmotnost uživatele pro výpočet relativní síly. Primární klíč `id` přebírá od Supabase Auth.
+   * `users`: Profilové údaje (unikátní přezdívka, celé jméno, fotka) a pohlaví pro výběr tabulky standardů. Primární klíč `id` přebírá od Supabase Auth. Sloupec `body_weight_kg` v databázi zůstal z dřívější verze, aplikace ho už nepoužívá.
    * `follows`: Vztahy mezi uživateli (kdo koho sleduje). Složený primární klíč zamezuje duplicitním sledováním a sledování sama sebe.
 
 2. **Svalová struktura a cviky**

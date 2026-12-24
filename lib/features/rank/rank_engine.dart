@@ -175,7 +175,6 @@ class RankGroup {
 /// Celý rank strom: cviky → podsvaly → skupiny → global.
 class RankReport {
   const RankReport({
-    required this.bodyWeightKg,
     required this.sex,
     required this.global,
     required this.groups,
@@ -185,15 +184,13 @@ class RankReport {
   });
 
   const RankReport.empty()
-    : bodyWeightKg = null,
-      sex = RankSex.male,
+    : sex = RankSex.male,
       global = null,
       groups = const [],
       rankedExerciseCount = 0,
       rankedSets12w = 0,
       notRankedExerciseNames = const [];
 
-  final double? bodyWeightKg;
   final RankSex sex;
   final RankValue? global;
   final List<RankGroup> groups;
@@ -202,9 +199,6 @@ class RankReport {
 
   /// Cviky, které uživatel dělal, ale zatím nemají standard.
   final List<String> notRankedExerciseNames;
-
-  /// Rank na váze těla nezávisí; váha se jen ukládá do reportu.
-  bool get hasBodyWeight => bodyWeightKg != null && bodyWeightKg! > 0;
 
   bool get globalUnlocked =>
       rankedExerciseCount >= kRankGlobalUnlockCount && global != null;
@@ -288,7 +282,6 @@ String? rankDisplayMuscle(String muscleGroup, String subMuscle) {
 /// testovat a případně přepočítávat jinde.
 RankReport buildRankReport({
   required List<RankExerciseHistory> history,
-  required double? bodyWeightKg,
   RankSex sex = RankSex.male,
   DateTime? now,
 }) {
@@ -441,7 +434,6 @@ RankReport buildRankReport({
   notRanked.sort();
 
   return RankReport(
-    bodyWeightKg: bodyWeightKg,
     sex: sex,
     global: global,
     groups: groups,

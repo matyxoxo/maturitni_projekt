@@ -61,15 +61,11 @@ class ActiveWorkout {
     required this.startedAt,
     required this.exercises,
     this.isMinimized = false,
-    this.bodyWeightKg,
   });
 
   final DateTime startedAt;
   final List<WorkoutExercise> exercises;
   final bool isMinimized;
-
-  /// Vaha uzivatele z profilu.
-  final double? bodyWeightKg;
 
   bool get isEmpty => exercises.isEmpty;
 
@@ -122,11 +118,8 @@ final workoutClockProvider = StreamProvider<DateTime>((ref) {
 
 /// Ovladac stavu workoutu – pridava/maze cviky a serie, uklada do DB.
 class ActiveWorkoutController extends Notifier<ActiveWorkout> {
-  double? _bodyWeightKg;
-
   @override
   ActiveWorkout build() {
-    _loadBodyWeight();
     unawaited(_restoreSaved());
     return ActiveWorkout(startedAt: DateTime.now(), exercises: []);
   }
@@ -158,7 +151,6 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
       startedAt: saved.startedAt,
       exercises: saved.exercises,
       isMinimized: true,
-      bodyWeightKg: _bodyWeightKg,
     );
   }
 
@@ -171,35 +163,6 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
         ? ActiveWorkoutStorage.clear()
         : ActiveWorkoutStorage.save(userId, state);
     unawaited(saving.catchError((_) {}));
-  }
-
-  /// Nahraje vahu uzivatele z DB (pro vypocet objemu).
-  Future<void> _loadBodyWeight() async {
-    final userId = Supabase.instance.client.auth.currentUser?.id;
-    if (userId == null) {
-      _bodyWeightKg = null;
-      return;
-    }
-    final double? weight;
-    try {
-      final row = await Supabase.instance.client
-          .from('users')
-          .select('body_weight_kg')
-          .eq('id', userId)
-          .maybeSingle();
-      weight = (row?['body_weight_kg'] as num?)?.toDouble();
-    } catch (_) {
-      return;
-    }
-    if (weight != null) {
-      _bodyWeightKg = weight;
-      state = ActiveWorkout(
-        startedAt: state.startedAt,
-        exercises: state.exercises,
-        isMinimized: state.isMinimized,
-        bodyWeightKg: weight,
-      );
-    }
   }
 
   // ---------- Cviky ----------
@@ -309,7 +272,6 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
       startedAt: state.startedAt,
       exercises: state.exercises,
       isMinimized: true,
-      bodyWeightKg: state.bodyWeightKg,
     );
   }
 
@@ -319,7 +281,6 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
       startedAt: state.startedAt,
       exercises: state.exercises,
       isMinimized: false,
-      bodyWeightKg: state.bodyWeightKg,
     );
   }
 
@@ -328,14 +289,8 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
   /// Prepne na prazdny workout (nova session).
   void reset() {
     ref.read(restTimerProvider.notifier).cancel();
-    state = ActiveWorkout(
-      startedAt: DateTime.now(),
-      exercises: [],
-      bodyWeightKg: _bodyWeightKg,
-    );
+    state = ActiveWorkout(startedAt: DateTime.now(), exercises: []);
     unawaited(ActiveWorkoutStorage.clear().catchError((_) {}));
-    // Vaha se mohla zmenit v profilu nebo jde o jineho uzivatele.
-    _loadBodyWeight();
   }
 
   /// Predvyplni workout z rutiny – cilove serie se prenesou jako startovni hodnoty.
@@ -363,11 +318,7 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
       }
       exercises.add(entry);
     }
-    state = ActiveWorkout(
-      startedAt: DateTime.now(),
-      exercises: exercises,
-      bodyWeightKg: _bodyWeightKg,
-    );
+    state = ActiveWorkout(startedAt: DateTime.now(), exercises: exercises);
     _persist();
   }
 
@@ -501,7 +452,6 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
       startedAt: state.startedAt,
       exercises: List.of(state.exercises),
       isMinimized: state.isMinimized,
-      bodyWeightKg: state.bodyWeightKg,
     );
     _persist();
   }
