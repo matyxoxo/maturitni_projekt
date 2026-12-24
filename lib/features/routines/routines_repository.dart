@@ -126,8 +126,10 @@ Future<List<RoutineExerciseDraft>> _loadRoutineDetail(String routineId) async {
   return result;
 }
 
+/// AutoDispose: detail se nacte znovu pri kazdem otevreni, takze po uprave
+/// rutiny se nikdy nezobrazi (ani nespusti) stara nebo nedoulozena verze.
 final routineDetailProvider =
-    FutureProvider.family<List<RoutineExerciseDraft>, String>(
+    FutureProvider.autoDispose.family<List<RoutineExerciseDraft>, String>(
         (ref, routineId) => _loadRoutineDetail(routineId));
 
 // ============================================================

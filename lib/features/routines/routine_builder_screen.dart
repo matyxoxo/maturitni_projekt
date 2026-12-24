@@ -147,6 +147,9 @@ class _RoutineBuilderScreenState extends ConsumerState<RoutineBuilderScreen> {
         exercises: _exercises,
       );
       ref.invalidate(routinesProvider);
+      if (widget.routineId != null) {
+        ref.invalidate(routineDetailProvider(widget.routineId!));
+      }
       if (!mounted) return;
       context.pop();
     } catch (e) {

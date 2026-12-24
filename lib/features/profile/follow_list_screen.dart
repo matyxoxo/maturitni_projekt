@@ -107,6 +107,7 @@ class FollowListScreen extends ConsumerWidget {
     bool isFollowing,
   ) async {
     final ok = await setFollow(user.id, follow: !isFollowing);
+    if (!context.mounted) return;
     if (!ok) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

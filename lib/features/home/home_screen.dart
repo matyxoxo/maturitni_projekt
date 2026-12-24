@@ -8,6 +8,9 @@ import '../../core/theme.dart';
 import '../../core/widgets/comment_sheet.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/exercise_thumbnail.dart';
+import '../profile/profile_repository.dart';
+import '../rank/rank_repository.dart';
+import '../workout/active_workout_provider.dart';
 import '../workout/records_repository.dart';
 import 'feed_repository.dart';
 import 'home_repository.dart';
@@ -30,57 +33,74 @@ class HomeScreen extends ConsumerWidget {
         error: (err, _) => Center(child: Text('Error: $err')),
         data: (workouts) {
           if (workouts.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 84,
-                      height: 84,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppTheme.accent.withValues(alpha: 0.12),
-                        border: Border.all(
-                          color: AppTheme.accent.withValues(alpha: 0.25),
+            return RefreshIndicator(
+              color: AppTheme.accent,
+              backgroundColor: AppTheme.surfaceHigh,
+              onRefresh: () => ref.refresh(feedProvider.future),
+              child: LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: SizedBox(
+                    height: constraints.maxHeight,
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 84,
+                              height: 84,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: AppTheme.accent.withValues(alpha: 0.12),
+                                border: Border.all(
+                                  color: AppTheme.accent.withValues(
+                                    alpha: 0.25,
+                                  ),
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.people_outline_rounded,
+                                size: 38,
+                                color: AppTheme.accentBright,
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            const Text(
+                              'Your feed is empty',
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.4,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'Follow athletes to see their workouts here.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: AppTheme.textMuted,
+                                height: 1.4,
+                              ),
+                            ),
+                            const SizedBox(height: 22),
+                            SizedBox(
+                              width: 220,
+                              child: FilledButton.tonalIcon(
+                                onPressed: () => context.push('/find-friends'),
+                                icon: const Icon(
+                                  Icons.person_add_alt_1_outlined,
+                                ),
+                                label: const Text('Find friends'),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      child: const Icon(
-                        Icons.people_outline_rounded,
-                        size: 38,
-                        color: AppTheme.accentBright,
-                      ),
                     ),
-                    const SizedBox(height: 20),
-                    const Text(
-                      'Your feed is empty',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.4,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Follow athletes to see their workouts here.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: AppTheme.textMuted,
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-                    SizedBox(
-                      width: 220,
-                      child: FilledButton.tonalIcon(
-                        onPressed: () => context.push('/find-friends'),
-                        icon: const Icon(Icons.person_add_alt_1_outlined),
-                        label: const Text('Find friends'),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             );
@@ -88,7 +108,7 @@ class HomeScreen extends ConsumerWidget {
           return RefreshIndicator(
             color: AppTheme.accent,
             backgroundColor: AppTheme.surfaceHigh,
-            onRefresh: () async => ref.invalidate(feedProvider),
+            onRefresh: () => ref.refresh(feedProvider.future),
             child: ListView.builder(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
               itemCount: workouts.length,
@@ -115,6 +135,13 @@ class FeedWorkoutCard extends ConsumerWidget {
     ref.invalidate(userFeedProvider);
     ref.invalidate(userRecordSetsProvider);
     ref.invalidate(exerciseBestsProvider);
+    // Profil, grafy, ranky a minule hodnoty u cviku vychazeji z workoutu.
+    ref.invalidate(myWorkoutsProvider);
+    ref.invalidate(profileProvider);
+    ref.invalidate(workoutHistoryProvider);
+    ref.invalidate(rankReportProvider);
+    ref.invalidate(previousWorkoutSetsProvider);
+    ref.invalidate(workoutDetailProvider(workout.workoutId));
   }
 
   void _editWorkout(BuildContext context) {
@@ -145,12 +172,18 @@ class FeedWorkoutCard extends ConsumerWidget {
 
   Future<void> _toggleLike(BuildContext context, WidgetRef ref) async {
     final overrides = ref.read(likeOverridesProvider.notifier);
+    if (!overrides.tryBegin(workout.workoutId)) return;
     final previous = resolveLiked(ref.read(likeOverridesProvider), workout);
     final next = !previous;
     // Optimistic – okamzita zmena, pri neuspechu vratime.
     overrides.set(workout.workoutId, next);
 
-    final ok = await setWorkoutLike(workout.workoutId, liked: next);
+    final bool ok;
+    try {
+      ok = await setWorkoutLike(workout.workoutId, liked: next);
+    } finally {
+      overrides.end(workout.workoutId);
+    }
     if (!ok) {
       overrides.rollback(workout.workoutId, previous);
       if (context.mounted) {
@@ -381,6 +414,7 @@ class _AvatarCircle extends StatelessWidget {
     if (photoUrl != null && photoUrl!.isNotEmpty) {
       return CircleAvatar(
         backgroundImage: NetworkImage(photoUrl!),
+        onBackgroundImageError: (_, _) {},
         radius: radius,
       );
     }

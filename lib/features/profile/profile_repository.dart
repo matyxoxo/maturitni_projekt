@@ -96,14 +96,14 @@ final profileProvider =
     },
     profilePhotoUrl: userRow['profile_photo_url'] as String?,
     fullName: userRow['full_name'] as String?,
-    memberSince: DateTime.parse(userRow['created_at'] as String),
+    memberSince: DateTime.parse(userRow['created_at'] as String).toLocal(),
     workoutCount: workoutRows.length,
     totalVolumeKg: volume,
     avgDurationSeconds:
         durationCount > 0 ? durationSum ~/ durationCount : null,
     lastWorkoutAt: workoutRows.isEmpty
         ? null
-        : DateTime.parse(workoutRows.first['created_at'] as String),
+        : DateTime.parse(workoutRows.first['created_at'] as String).toLocal(),
   );
 });
 
@@ -157,7 +157,7 @@ final workoutHistoryProvider =
       }
     }
     return WorkoutHistoryEntry(
-      createdAt: DateTime.parse(row['created_at'] as String),
+      createdAt: DateTime.parse(row['created_at'] as String).toLocal(),
       durationSeconds: row['duration_seconds'] as int?,
       volumeKg: volume,
       reps: reps,

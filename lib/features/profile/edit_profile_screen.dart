@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/theme.dart';
+import '../home/feed_repository.dart';
+import '../home/home_repository.dart';
 import '../rank/rank_model.dart';
 import '../rank/rank_repository.dart';
 import '../rank/rank_widgets.dart';
@@ -96,6 +98,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     }
     ref.invalidate(profileProvider);
     ref.invalidate(rankReportProvider);
+    // Jmeno a fotka jsou vlozene ve feedu, workoutech a komentarich.
+    ref.invalidate(feedProvider);
+    ref.invalidate(userFeedProvider);
+    ref.invalidate(myWorkoutsProvider);
+    ref.invalidate(workoutCommentsProvider);
     Navigator.of(context).pop();
   }
 
@@ -277,12 +284,6 @@ class _AvatarPreview extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: AppTheme.accentGradient,
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.accent.withValues(alpha: 0.28),
-            blurRadius: 16,
-          ),
-        ],
       ),
       child: CircleAvatar(
         radius: 27,

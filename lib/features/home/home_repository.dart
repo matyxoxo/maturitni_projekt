@@ -79,7 +79,7 @@ class WorkoutSummary {
     return WorkoutSummary(
       workoutId: row['workout_id'] as String,
       title: row['workout_title'] as String,
-      createdAt: DateTime.parse(row['created_at'] as String),
+      createdAt: DateTime.parse(row['created_at'] as String).toLocal(),
       durationSeconds: row['duration_seconds'] as int?,
       totalVolumeKg: volume,
       username: user?['username'] as String? ?? 'Unknown',
@@ -242,7 +242,7 @@ class WorkoutDetail {
     return WorkoutDetail(
       workoutId: row['workout_id'] as String,
       title: row['workout_title'] as String,
-      createdAt: DateTime.parse(row['created_at'] as String),
+      createdAt: DateTime.parse(row['created_at'] as String).toLocal(),
       durationSeconds: row['duration_seconds'] as int?,
       username: user?['username'] as String? ?? 'Unknown',
       profilePhotoUrl: user?['profile_photo_url'] as String?,
