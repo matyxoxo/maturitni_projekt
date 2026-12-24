@@ -549,7 +549,7 @@ Future<({String? url, String? error})> uploadProfilePhoto(
     return (url: null, error: 'Photo is too large (max 2 MB).');
   }
 
-  final path = '$userId/avatar.jpg';
+  final path = '$userId/avatar.png';
   try {
     await client.storage
         .from('avatars')
@@ -557,7 +557,7 @@ Future<({String? url, String? error})> uploadProfilePhoto(
           path,
           bytes,
           fileOptions: const FileOptions(
-            contentType: 'image/jpeg',
+            contentType: 'image/png',
             upsert: true,
           ),
         );

@@ -24,6 +24,8 @@
 	<string>????</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>AlphaLift needs access to your photos to set a profile picture.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>AlphaLift needs the camera to take a profile picture.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

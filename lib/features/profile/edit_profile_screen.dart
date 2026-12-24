@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -10,7 +12,10 @@ import '../home/home_repository.dart';
 import '../rank/rank_model.dart';
 import '../rank/rank_repository.dart';
 import '../rank/rank_widgets.dart';
+import 'photo_crop_screen.dart';
 import 'profile_repository.dart';
+
+enum _PhotoAction { camera, gallery, remove }
 
 /// Uprava udaju profilu (jmeno, vaha, cele jmeno, fotka URL).
 class EditProfileScreen extends ConsumerStatefulWidget {
@@ -61,23 +66,83 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     _sex = profile.sex;
   }
 
-  Future<void> _pickPhoto() async {
+  /// Nabidka: vyfotit / vybrat z galerie / odstranit.
+  Future<void> _changePhoto() async {
+    if (_uploadingPhoto) return;
+    final hasPhoto = _photoUrlController.text.trim().isNotEmpty;
+    final action = await showModalBottomSheet<_PhotoAction>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Take photo'),
+              onTap: () => Navigator.pop(sheetContext, _PhotoAction.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Choose from gallery'),
+              onTap: () => Navigator.pop(sheetContext, _PhotoAction.gallery),
+            ),
+            if (hasPhoto)
+              ListTile(
+                leading: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: AppTheme.danger,
+                ),
+                title: const Text(
+                  'Remove photo',
+                  style: TextStyle(color: AppTheme.danger),
+                ),
+                onTap: () => Navigator.pop(sheetContext, _PhotoAction.remove),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (action == null || !mounted) return;
+    if (action == _PhotoAction.remove) {
+      setState(_photoUrlController.clear);
+      return;
+    }
+    await _pickAndCrop(
+      action == _PhotoAction.camera ? ImageSource.camera : ImageSource.gallery,
+    );
+  }
+
+  Future<void> _pickAndCrop(ImageSource source) async {
     final XFile? picked;
     try {
       picked = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 512,
-        maxHeight: 512,
-        imageQuality: 85,
+        source: source,
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 90,
       );
     } catch (_) {
-      _showMessage('Could not open your photos.');
+      _showMessage(
+        source == ImageSource.camera
+            ? 'Could not open the camera.'
+            : 'Could not open your photos.',
+      );
       return;
     }
     if (picked == null || !mounted) return;
 
+    final bytes = await picked.readAsBytes();
+    if (!mounted) return;
+    final cropped = await Navigator.of(context).push<Uint8List>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => PhotoCropScreen(imageBytes: bytes),
+      ),
+    );
+    if (cropped == null || !mounted) return;
+
     setState(() => _uploadingPhoto = true);
-    final result = await uploadProfilePhoto(await picked.readAsBytes());
+    final result = await uploadProfilePhoto(cropped);
     if (!mounted) return;
     setState(() => _uploadingPhoto = false);
 
@@ -86,7 +151,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       return;
     }
     // URL se do profilu ulozi az tlacitkem Save.
-    _photoUrlController.text = result.url!;
+    setState(() => _photoUrlController.text = result.url!);
   }
 
   void _showMessage(String message) {
@@ -174,9 +239,38 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       ]),
                       builder: (context, _) => Row(
                         children: [
-                          _AvatarPreview(
-                            photoUrl: _photoUrlController.text.trim(),
-                            username: _usernameController.text.trim(),
+                          GestureDetector(
+                            onTap: _changePhoto,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                _AvatarPreview(
+                                  photoUrl: _photoUrlController.text.trim(),
+                                  username: _usernameController.text.trim(),
+                                  busy: _uploadingPhoto,
+                                ),
+                                Positioned(
+                                  right: -2,
+                                  bottom: -2,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(5),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.accent,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: AppTheme.surface,
+                                        width: 2,
+                                      ),
+                                    ),
+                                    child: const Icon(
+                                      Icons.photo_camera_rounded,
+                                      size: 12,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                           const SizedBox(width: 14),
                           Expanded(
@@ -195,12 +289,22 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                     letterSpacing: -0.3,
                                   ),
                                 ),
-                                const SizedBox(height: 3),
-                                const Text(
-                                  'This is how other lifters see you.',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: AppTheme.textMuted,
+                                const SizedBox(height: 2),
+                                TextButton(
+                                  onPressed: _uploadingPhoto
+                                      ? null
+                                      : _changePhoto,
+                                  style: TextButton.styleFrom(
+                                    padding: EdgeInsets.zero,
+                                    minimumSize: const Size(0, 32),
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    alignment: Alignment.centerLeft,
+                                  ),
+                                  child: Text(
+                                    _uploadingPhoto
+                                        ? 'Uploading...'
+                                        : 'Change photo',
                                   ),
                                 ),
                               ],
@@ -270,37 +374,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     color: AppTheme.textMuted,
                   ),
                 ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _uploadingPhoto ? null : _pickPhoto,
-                        icon: _uploadingPhoto
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.image_outlined),
-                        label: Text(
-                          _uploadingPhoto ? 'Uploading...' : 'Choose photo',
-                        ),
-                      ),
-                    ),
-                    if (_photoUrlController.text.isNotEmpty) ...[
-                      const SizedBox(width: 10),
-                      TextButton(
-                        onPressed: _uploadingPhoto
-                            ? null
-                            : () => setState(_photoUrlController.clear),
-                        child: const Text('Remove'),
-                      ),
-                    ],
-                  ],
-                ),
                 const SizedBox(height: 28),
                 FilledButton(
                   onPressed: _loading ? null : () => _save(profile),
@@ -326,10 +399,15 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
 /// Nahled profilovky podle zadaneho URL / uzivatelskeho jmena.
 class _AvatarPreview extends StatelessWidget {
-  const _AvatarPreview({required this.photoUrl, required this.username});
+  const _AvatarPreview({
+    required this.photoUrl,
+    required this.username,
+    this.busy = false,
+  });
 
   final String photoUrl;
   final String username;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
@@ -348,7 +426,13 @@ class _AvatarPreview extends StatelessWidget {
         backgroundColor: AppTheme.avatarColor(safe),
         backgroundImage: hasPhoto ? NetworkImage(photoUrl) : null,
         onBackgroundImageError: hasPhoto ? (_, _) {} : null,
-        child: hasPhoto
+        child: busy
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : hasPhoto
             ? null
             : Text(
                 initial,

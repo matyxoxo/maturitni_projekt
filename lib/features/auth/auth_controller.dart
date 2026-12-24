@@ -309,7 +309,10 @@ class AuthController extends Notifier<AppAuthStatus> {
       // Fotka je ve Storage mimo databazovou kaskadu, smaze se zvlast.
       // Chyba tu nevadi – soubor by jen zustal bez odkazu.
       try {
-        await _client.storage.from('avatars').remove(['$userId/avatar.jpg']);
+        await _client.storage.from('avatars').remove([
+          '$userId/avatar.png',
+          '$userId/avatar.jpg',
+        ]);
       } catch (_) {}
       await _client.rpc('delete_my_account');
     } on PostgrestException catch (e) {
