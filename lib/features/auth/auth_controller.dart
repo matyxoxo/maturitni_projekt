@@ -79,7 +79,15 @@ class AuthController extends Notifier<AppAuthStatus> {
         state = AppAuthStatus.ready;
       }
     } catch (_) {
-      state = AppAuthStatus.needsUsername;
+      // Chyba site neznamena "novy uzivatel" – zachovame predchozi stav
+      // a pri nacitani to za chvili zkusime znovu.
+      if (state == AppAuthStatus.loading) {
+        Future.delayed(const Duration(seconds: 3), () {
+          if (ref.mounted && state == AppAuthStatus.loading) {
+            unawaited(refresh());
+          }
+        });
+      }
     }
     _changes.add(null);
   }
@@ -207,7 +215,13 @@ class AuthController extends Notifier<AppAuthStatus> {
       await refresh();
       return null;
     } on PostgrestException catch (e) {
-      if (e.code == '23505') return 'This username is already taken.';
+      if (e.code == '23505') {
+        final text = '${e.message} ${e.details}';
+        if (text.contains('username')) return 'This username is already taken.';
+        // Radek uzivatele uz existuje (napr. po vypadku site) – pokracujeme.
+        await refresh();
+        return null;
+      }
       return e.message;
     } catch (_) {
       return 'Could not save username. Please try again.';
@@ -224,7 +238,7 @@ class AuthController extends Notifier<AppAuthStatus> {
   }) async {
     final session = _client.auth.currentSession;
     if (session == null) return 'Not signed in.';
-    if (weightKg < 30 || weightKg > 300) {
+    if (!weightKg.isFinite || weightKg < 30 || weightKg > 300) {
       return 'Weight must be between 30 and 300 kg.';
     }
     try {

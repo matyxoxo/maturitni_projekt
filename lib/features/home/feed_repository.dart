@@ -79,7 +79,7 @@ class FeedWorkout {
       workoutId: row['workout_id'] as String,
       userId: row['user_id'] as String,
       title: row['workout_title'] as String,
-      createdAt: DateTime.parse(row['created_at'] as String),
+      createdAt: DateTime.parse(row['created_at'] as String).toLocal(),
       durationSeconds: row['duration_seconds'] as int?,
       totalVolumeKg: volume,
       username: user?['username'] as String? ?? 'Unknown',
@@ -155,6 +155,14 @@ final userFeedProvider =
 class LikeOverridesNotifier extends Notifier<Map<String, bool>> {
   @override
   Map<String, bool> build() => {};
+
+  /// Workouty, u kterych prave probiha pozadavek na server. Rychle
+  /// druhe klepnuti by jinak poslalo `delete` driv, nez dobehne `insert`.
+  final _pending = <String>{};
+
+  bool tryBegin(String workoutId) => _pending.add(workoutId);
+
+  void end(String workoutId) => _pending.remove(workoutId);
 
   void set(String workoutId, bool liked) {
     state = {...state, workoutId: liked};
@@ -239,7 +247,7 @@ class WorkoutComment {
       username: user?['username'] as String? ?? 'Unknown',
       profilePhotoUrl: user?['profile_photo_url'] as String?,
       text: row['comment_text'] as String,
-      createdAt: DateTime.parse(row['created_at'] as String),
+      createdAt: DateTime.parse(row['created_at'] as String).toLocal(),
     );
   }
 }

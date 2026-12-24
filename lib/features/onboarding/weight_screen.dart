@@ -69,7 +69,7 @@ class _WeightScreenState extends ConsumerState<WeightScreen> {
 
   Future<void> _save() async {
     final parsed = double.tryParse(_controller.text.replaceAll(',', '.'));
-    if (parsed == null) {
+    if (parsed == null || !parsed.isFinite) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Enter a valid number.')),
       );
