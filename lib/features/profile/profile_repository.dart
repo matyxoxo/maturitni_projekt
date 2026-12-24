@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -43,8 +45,10 @@ class ProfileData {
 /// Objem se pocita v Dartu z workout_sets (v DB neni ulozeny).
 /// Prihlaseny uzivatel: `profileProvider(myId)`; invalidace cele rodiny:
 /// `ref.invalidate(profileProvider)`.
-final profileProvider =
-    FutureProvider.family<ProfileData, String>((ref, userId) async {
+final profileProvider = FutureProvider.family<ProfileData, String>((
+  ref,
+  userId,
+) async {
   final client = Supabase.instance.client;
 
   final userRow = await client
@@ -75,11 +79,14 @@ final profileProvider =
       durationSum += duration;
       durationCount++;
     }
-    for (final ex in (row['workout_exercises'] as List<dynamic>? ?? [])
-        .cast<Map<String, dynamic>>()) {
-      for (final set in (ex['workout_sets'] as List<dynamic>? ?? [])
-          .cast<Map<String, dynamic>>()) {
-        volume += ((set['weight_kg'] as num?)?.toDouble() ?? 0) *
+    for (final ex
+        in (row['workout_exercises'] as List<dynamic>? ?? [])
+            .cast<Map<String, dynamic>>()) {
+      for (final set
+          in (ex['workout_sets'] as List<dynamic>? ?? [])
+              .cast<Map<String, dynamic>>()) {
+        volume +=
+            ((set['weight_kg'] as num?)?.toDouble() ?? 0) *
             (set['reps_count'] as int? ?? 0);
       }
     }
@@ -99,8 +106,7 @@ final profileProvider =
     memberSince: DateTime.parse(userRow['created_at'] as String).toLocal(),
     workoutCount: workoutRows.length,
     totalVolumeKg: volume,
-    avgDurationSeconds:
-        durationCount > 0 ? durationSum ~/ durationCount : null,
+    avgDurationSeconds: durationCount > 0 ? durationSum ~/ durationCount : null,
     lastWorkoutAt: workoutRows.isEmpty
         ? null
         : DateTime.parse(workoutRows.first['created_at'] as String).toLocal(),
@@ -128,42 +134,43 @@ class WorkoutHistoryEntry {
 
 /// Vsechny workouty udaneho uzivatele (pro kalendar a graf aktivity).
 final workoutHistoryProvider =
-    FutureProvider.family<List<WorkoutHistoryEntry>, String>(
-        (ref, userId) async {
-  if (userId.isEmpty) return [];
-  final rows = await Supabase.instance.client
-      .from('workouts')
-      .select('''
+    FutureProvider.family<List<WorkoutHistoryEntry>, String>((
+      ref,
+      userId,
+    ) async {
+      if (userId.isEmpty) return [];
+      final rows = await Supabase.instance.client
+          .from('workouts')
+          .select('''
         created_at, duration_seconds,
         workout_exercises (
           workout_sets (weight_kg, reps_count)
         )
       ''')
-      .eq('user_id', userId)
-      .order('created_at', ascending: false);
-  return rows.map((row) {
-    var volume = 0.0;
-    var reps = 0;
-    final exercises =
-        (row['workout_exercises'] as List<dynamic>? ?? [])
+          .eq('user_id', userId)
+          .order('created_at', ascending: false);
+      return rows.map((row) {
+        var volume = 0.0;
+        var reps = 0;
+        final exercises = (row['workout_exercises'] as List<dynamic>? ?? [])
             .cast<Map<String, dynamic>>();
-    for (final exercise in exercises) {
-      final sets = (exercise['workout_sets'] as List<dynamic>? ?? [])
-          .cast<Map<String, dynamic>>();
-      for (final set in sets) {
-        final setReps = set['reps_count'] as int? ?? 0;
-        reps += setReps;
-        volume += ((set['weight_kg'] as num?)?.toDouble() ?? 0) * setReps;
-      }
-    }
-    return WorkoutHistoryEntry(
-      createdAt: DateTime.parse(row['created_at'] as String).toLocal(),
-      durationSeconds: row['duration_seconds'] as int?,
-      volumeKg: volume,
-      reps: reps,
-    );
-  }).toList();
-});
+        for (final exercise in exercises) {
+          final sets = (exercise['workout_sets'] as List<dynamic>? ?? [])
+              .cast<Map<String, dynamic>>();
+          for (final set in sets) {
+            final setReps = set['reps_count'] as int? ?? 0;
+            reps += setReps;
+            volume += ((set['weight_kg'] as num?)?.toDouble() ?? 0) * setReps;
+          }
+        }
+        return WorkoutHistoryEntry(
+          createdAt: DateTime.parse(row['created_at'] as String).toLocal(),
+          durationSeconds: row['duration_seconds'] as int?,
+          volumeKg: volume,
+          reps: reps,
+        );
+      }).toList();
+    });
 
 /// Metrika, kterou umi graf aktivity zobrazit.
 enum ActivityMetric { duration, volume, reps }
@@ -347,8 +354,10 @@ class FollowCounts {
   final int following;
 }
 
-final followCountsProvider =
-    FutureProvider.family<FollowCounts, String>((ref, userId) async {
+final followCountsProvider = FutureProvider.family<FollowCounts, String>((
+  ref,
+  userId,
+) async {
   final client = Supabase.instance.client;
   if (userId.isEmpty) {
     return const FollowCounts(followers: 0, following: 0);
@@ -362,24 +371,21 @@ final followCountsProvider =
       .from('follows')
       .select('following_user_id')
       .eq('follower_user_id', userId);
-  return FollowCounts(
-    followers: followers.length,
-    following: following.length,
-  );
+  return FollowCounts(followers: followers.length, following: following.length);
 });
 
 /// Seznam uzivatelu, kteri sleduji daneho uzivatele (followers).
-final followersListProvider =
-    FutureProvider.family<List<PublicUser>, String>((ref, userId) async {
+final followersListProvider = FutureProvider.family<List<PublicUser>, String>((
+  ref,
+  userId,
+) async {
   final client = Supabase.instance.client;
   if (userId.isEmpty) return [];
   final rows = await client
       .from('follows')
       .select('follower_user_id')
       .eq('following_user_id', userId);
-  final ids = [
-    for (final row in rows) row['follower_user_id'] as String,
-  ];
+  final ids = [for (final row in rows) row['follower_user_id'] as String];
   if (ids.isEmpty) return [];
   final users = await client
       .from('users')
@@ -390,17 +396,17 @@ final followersListProvider =
 });
 
 /// Seznam uzivatelu, ktere dany uzivatel sleduje (following).
-final followingListProvider =
-    FutureProvider.family<List<PublicUser>, String>((ref, userId) async {
+final followingListProvider = FutureProvider.family<List<PublicUser>, String>((
+  ref,
+  userId,
+) async {
   final client = Supabase.instance.client;
   if (userId.isEmpty) return [];
   final rows = await client
       .from('follows')
       .select('following_user_id')
       .eq('follower_user_id', userId);
-  final ids = [
-    for (final row in rows) row['following_user_id'] as String,
-  ];
+  final ids = [for (final row in rows) row['following_user_id'] as String];
   if (ids.isEmpty) return [];
   final users = await client
       .from('users')
@@ -418,9 +424,7 @@ final myFollowingProvider = FutureProvider<Set<String>>((ref) async {
       .from('follows')
       .select('following_user_id')
       .eq('follower_user_id', userId);
-  return rows
-      .map((row) => row['following_user_id'] as String)
-      .toSet();
+  return rows.map((row) => row['following_user_id'] as String).toSet();
 });
 
 /// Sleduje / prestava sledovat uzivatele. Vrati true pri uspechu.
@@ -448,8 +452,10 @@ Future<bool> setFollow(String targetUserId, {required bool follow}) async {
 }
 
 /// Uzivatel vyhledavany podle jmena (krome sebe).
-final searchUsersProvider =
-    FutureProvider.family<List<PublicUser>, String>((ref, query) async {
+final searchUsersProvider = FutureProvider.family<List<PublicUser>, String>((
+  ref,
+  query,
+) async {
   final client = Supabase.instance.client;
   final userId = client.auth.currentUser?.id;
   if (userId == null) return [];
@@ -521,5 +527,48 @@ Future<String?> updateProfile({
     return e.message;
   } catch (_) {
     return 'Could not save changes. Please try again.';
+  }
+}
+
+// ============================================================
+//  Profilova fotka
+// ============================================================
+
+/// Nahraje fotku do Supabase Storage (bucket `avatars`, slozka s id uzivatele)
+/// a vrati jeji verejny URL, nebo chybovou hlasku.
+///
+/// Soubor se prepisuje na stejnem miste; `?v=` v URL zajisti, ze se
+/// po zmene nezobrazi stara fotka z cache.
+Future<({String? url, String? error})> uploadProfilePhoto(
+  Uint8List bytes,
+) async {
+  final client = Supabase.instance.client;
+  final userId = client.auth.currentUser?.id;
+  if (userId == null) return (url: null, error: 'Not signed in.');
+  if (bytes.length > 2 * 1024 * 1024) {
+    return (url: null, error: 'Photo is too large (max 2 MB).');
+  }
+
+  final path = '$userId/avatar.jpg';
+  try {
+    await client.storage
+        .from('avatars')
+        .uploadBinary(
+          path,
+          bytes,
+          fileOptions: const FileOptions(
+            contentType: 'image/jpeg',
+            upsert: true,
+          ),
+        );
+    final url = client.storage.from('avatars').getPublicUrl(path);
+    return (
+      url: '$url?v=${DateTime.now().millisecondsSinceEpoch}',
+      error: null,
+    );
+  } on StorageException catch (e) {
+    return (url: null, error: e.message);
+  } catch (_) {
+    return (url: null, error: 'Could not upload photo. Please try again.');
   }
 }

@@ -1,8 +1,9 @@
-import '../../core/errors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/errors.dart';
 import '../../core/theme.dart';
 import '../home/feed_repository.dart';
 import '../home/home_repository.dart';
@@ -16,8 +17,7 @@ class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
 
   @override
-  ConsumerState<EditProfileScreen> createState() =>
-      _EditProfileScreenState();
+  ConsumerState<EditProfileScreen> createState() => _EditProfileScreenState();
 }
 
 class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
@@ -28,6 +28,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   late final TextEditingController _photoUrlController;
   RankSex? _sex;
   bool _loading = false;
+  bool _uploadingPhoto = false;
   bool _initialized = false;
 
   @override
@@ -53,10 +54,44 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     _initialized = true;
     _usernameController.text = profile.username;
     _fullNameController.text = profile.fullName ?? '';
-    _weightController.text =
-        profile.bodyWeightKg != null ? '${profile.bodyWeightKg}' : '';
+    _weightController.text = profile.bodyWeightKg != null
+        ? '${profile.bodyWeightKg}'
+        : '';
     _photoUrlController.text = profile.profilePhotoUrl ?? '';
     _sex = profile.sex;
+  }
+
+  Future<void> _pickPhoto() async {
+    final XFile? picked;
+    try {
+      picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 85,
+      );
+    } catch (_) {
+      _showMessage('Could not open your photos.');
+      return;
+    }
+    if (picked == null || !mounted) return;
+
+    setState(() => _uploadingPhoto = true);
+    final result = await uploadProfilePhoto(await picked.readAsBytes());
+    if (!mounted) return;
+    setState(() => _uploadingPhoto = false);
+
+    if (result.error != null) {
+      _showMessage(result.error!);
+      return;
+    }
+    // URL se do profilu ulozi az tlacitkem Save.
+    _photoUrlController.text = result.url!;
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _save(ProfileData profile) async {
@@ -133,9 +168,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(18),
                     child: AnimatedBuilder(
-                      animation: Listenable.merge(
-                        [_photoUrlController, _usernameController],
-                      ),
+                      animation: Listenable.merge([
+                        _photoUrlController,
+                        _usernameController,
+                      ]),
                       builder: (context, _) => Row(
                         children: [
                           _AvatarPreview(
@@ -235,14 +271,35 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   ),
                 ),
                 const SizedBox(height: 18),
-                TextFormField(
-                  controller: _photoUrlController,
-                  keyboardType: TextInputType.url,
-                  decoration: const InputDecoration(
-                    labelText: 'Profile photo URL',
-                    helperText: 'Paste a link to an image',
-                    prefixIcon: Icon(Icons.image_outlined),
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _uploadingPhoto ? null : _pickPhoto,
+                        icon: _uploadingPhoto
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.image_outlined),
+                        label: Text(
+                          _uploadingPhoto ? 'Uploading...' : 'Choose photo',
+                        ),
+                      ),
+                    ),
+                    if (_photoUrlController.text.isNotEmpty) ...[
+                      const SizedBox(width: 10),
+                      TextButton(
+                        onPressed: _uploadingPhoto
+                            ? null
+                            : () => setState(_photoUrlController.clear),
+                        child: const Text('Remove'),
+                      ),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 28),
                 FilledButton(
