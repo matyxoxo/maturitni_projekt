@@ -12,7 +12,22 @@ Aplikace poskytuje strukturované sledování tréninkového pokroku, výpočet 
 * **Navigace:** go_router
 * **State Management:** Riverpod
 * **Backend & Databáze:** Supabase (PostgreSQL, Auth, Storage)
-* **Lokální úložiště (Offline režim):** hive_ce – ukládání rozpracovaného tréninku do telefonu a synchronizace po obnovení signálu
+* **Lokální úložiště:** shared_preferences – záloha rozpracovaného tréninku v telefonu, takže přežije zavření nebo ukončení aplikace systémem
+* **Fotky:** image_picker (foťák / galerie), vlastní ořez do kruhu, nahrávání do Supabase Storage
+* **Cílové platformy:** Android a iOS (reset hesla přes odkaz v e-mailu je nastavený jen pro mobil)
+
+---
+
+## Spuštění
+
+1. V kořeni projektu vytvoř soubor `.env` s klíči k Supabase:
+   ```
+   SUPABASE_URL=...
+   SUPABASE_ANON_KEY=...
+   ```
+2. V Supabase (SQL Editor) postupně spusť soubory ze `supabase/migrations/` (`0001` až `0008`) a potom `supabase/seed.sql`.
+3. V Supabase v *Authentication → URL Configuration → Redirect URLs* přidej `alphalift://reset` (reset hesla).
+4. Připoj telefon s povoleným laděním přes USB a spusť `flutter run`.
 
 ---
 
@@ -28,6 +43,7 @@ Aplikace poskytuje strukturované sledování tréninkového pokroku, výpočet 
   * `duration`: Statické výdrže měřené na čas (např. plank).
   * `distance_duration`: Kardio cviky měřené na vzdálenost a čas (např. běh).
 * **Vlastní cviky:** Možnost vytvářet uživatelské cviky (`is_custom`) a přiřazovat je k příslušné svalové podskupině. Globální katalog má `user_id = NULL`.
+* **Záloha rozpracovaného tréninku:** Rozpracovaný trénink se průběžně ukládá do telefonu. Po zavření nebo ukončení aplikace se po spuštění objeví jako minimalizovaný pasek, odkud se pokračuje, a doba tréninku se počítá od původního začátku.
 * **Šablony (Routines):** Předpřipravené tréninkové plány s cílovými váhami a opakováními, lze je jedním tlačítkem spustit jako proběhlý trénink.
 * **Dokončení tréninku:** Po stisku *Finish* se zobrazí souhrn, kde lze ještě upravit název, dobu trvání v minutách a datum a čas začátku.
 * **Úprava uloženého tréninku:** Z historie nebo feedu lze otevřít *Edit* a upravit název, trvání, datum i všechny série (váhy, opakování, typy cviků).
@@ -37,16 +53,22 @@ Aplikace poskytuje strukturované sledování tréninkového pokroku, výpočet 
   * **Hlavní svalová skupina:** Např. Ruce (*Gold III*)
   * **Podskupina svalů:** Např. Biceps (*Platinum II*)
   * **Konkrétní cvik:** Např. Preacher Curl (*Platinum III*)
-* **Relativní síla:** Výkon se vyhodnocuje jako poměr odhadované 1RM (vzorec Epley) k tělesné hmotnosti uživatele (`score_ratio = 1RM / body_weight_kg`).
+* **Trvalý rank:** Rank cviku se bere z nejlepšího odhadovaného jednoho opakování (1RM, upravený Epleyho vzorec `váha × (1 + (opakování − 1) / 30)`), jaké uživatel kdy udělal. Porovnává se přímo s tabulkami standardů (Strength Level) zvlášť pro muže a ženy. Váha těla na rank nemá vliv.
+* **Stupně:** Iron, Bronze, Silver, Gold, Platinum, Diamond, Master, Grandmaster a Alpha, každý s podstupni.
+* **Varianty cviků:** Cviky bez vlastní tabulky (Smith machine, EZ tyč, jednoruční cviky na kladce) se hodnotí podle tabulky hlavního cviku vynásobené koeficientem.
+* **Celkový rank:** Odemkne se od 10 ohodnocených cviků.
 
 ### 3. Sociální funkce
 * **Tréninkový feed:** Zobrazování dokončených tréninků přátel.
 * **Interakce:** Možnost udílení lajků (maximálně jeden na uživatele a trénink) a přidávání komentářů k tréninkům.
 * **Sledování:** Systém vzájemného sledování uživatelů (`follow` / `following`).
 
-### 4. Přihlášení
-* Registrace a přihlášení e-mailem a heslem přes Supabase Auth (Google OAuth připraveno do budoucna).
-* Onboarding: při prvním přihlášení si uživatel zvolí unikátní přezdívku (`username`).
+### 4. Účet a profil
+* Registrace a přihlášení e-mailem a heslem nebo přes Google (Supabase Auth).
+* **Reset hesla:** e-mail s odkazem otevře aplikaci (`alphalift://reset`), kde uživatel nastaví nové heslo a poté se přihlásí. Adresu je potřeba přidat do *Redirect URLs* v Supabase (Authentication → URL Configuration).
+* Onboarding: při prvním přihlášení si uživatel zvolí unikátní přezdívku (`username`), váhu a pohlaví.
+* **Profilová fotka:** pořízení foťákem nebo výběr z galerie, posun a přiblížení v kruhovém výřezu, uložení do Supabase Storage (bucket `avatars`).
+* **Smazání účtu:** v Nastavení; trvale smaže účet i všechna data (databázová funkce `delete_my_account`).
 
 ---
 
