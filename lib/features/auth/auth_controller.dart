@@ -70,8 +70,11 @@ class AuthController extends Notifier<AppAuthStatus> {
     // Zmena uctu (vcetne odhlaseni) – vyprazdneni cache stareho uzivatele.
     // Odlozeno mikrotaskem, aby se providery nemenily behem buildu.
     if (userId != _activeUserId) {
+      // Prvni prihlaseni po spusteni aplikace neni zmena uctu – ulozeny
+      // rozpracovany workout se tam nesmi smazat.
+      final switchedAccount = _activeUserId != null;
       _activeUserId = userId;
-      scheduleMicrotask(_invalidateUserData);
+      scheduleMicrotask(() => _invalidateUserData(switchedAccount));
     }
 
     if (session == null) {
@@ -113,7 +116,7 @@ class AuthController extends Notifier<AppAuthStatus> {
   }
 
   /// Smaze vsechna data predchoziho uzivatele (volano pri zmene uctu).
-  void _invalidateUserData() {
+  void _invalidateUserData(bool resetWorkout) {
     ref.invalidate(feedProvider);
     ref.invalidate(userFeedProvider);
     ref.invalidate(likeOverridesProvider);
@@ -136,7 +139,7 @@ class AuthController extends Notifier<AppAuthStatus> {
     ref.invalidate(exerciseBestsProvider);
     ref.invalidate(currentUserIdProvider);
     // Aktivni workout patri predchozimu uctu.
-    ref.read(activeWorkoutProvider.notifier).reset();
+    if (resetWorkout) ref.read(activeWorkoutProvider.notifier).reset();
   }
 
   Future<String?> signIn(String email, String password) async {

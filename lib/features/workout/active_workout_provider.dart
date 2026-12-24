@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../exercises/exercise_repository.dart';
 import '../rank/rank_repository.dart';
 import '../routines/routines_repository.dart';
+import 'active_workout_storage.dart';
 import 'rest_timer_provider.dart';
 
 // ============================================================
@@ -126,7 +127,50 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
   @override
   ActiveWorkout build() {
     _loadBodyWeight();
+    unawaited(_restoreSaved());
     return ActiveWorkout(startedAt: DateTime.now(), exercises: []);
+  }
+
+  /// Id prihlaseneho uzivatele; `null`, kdyz nikdo neni prihlaseny nebo
+  /// Supabase neni pripraveny (napr. v testech).
+  String? _currentUserId() {
+    try {
+      return Supabase.instance.client.auth.currentUser?.id;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Po spusteni aplikace nacte rozpracovany workout ulozeny v telefonu.
+  /// Zobrazi se jako minimalizovany pasek, odkud se da pokracovat.
+  Future<void> _restoreSaved() async {
+    final userId = _currentUserId();
+    if (userId == null) return;
+    final ActiveWorkout? saved;
+    try {
+      saved = await ActiveWorkoutStorage.load(userId);
+    } catch (_) {
+      return;
+    }
+    // Mezitim mohl uzivatel zacit novy workout – ten ma prednost.
+    if (saved == null || !ref.mounted || !state.isEmpty) return;
+    state = ActiveWorkout(
+      startedAt: saved.startedAt,
+      exercises: saved.exercises,
+      isMinimized: true,
+      bodyWeightKg: _bodyWeightKg,
+    );
+  }
+
+  /// Ulozi workout do telefonu (prazdny smaze). Chyba ukladani nesmi
+  /// rozbit cviceni, proto se potichu ignoruje.
+  void _persist() {
+    final userId = _currentUserId();
+    if (userId == null) return;
+    final saving = state.isEmpty
+        ? ActiveWorkoutStorage.clear()
+        : ActiveWorkoutStorage.save(userId, state);
+    unawaited(saving.catchError((_) {}));
   }
 
   /// Nahraje vahu uzivatele z DB (pro vypocet objemu).
@@ -289,6 +333,7 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
       exercises: [],
       bodyWeightKg: _bodyWeightKg,
     );
+    unawaited(ActiveWorkoutStorage.clear().catchError((_) {}));
     // Vaha se mohla zmenit v profilu nebo jde o jineho uzivatele.
     _loadBodyWeight();
   }
@@ -323,6 +368,7 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
       exercises: exercises,
       bodyWeightKg: _bodyWeightKg,
     );
+    _persist();
   }
 
   /// Ulozi workout do DB a vrati null pri uspechu, jinak chybovou hlasku.
@@ -457,6 +503,7 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
       isMinimized: state.isMinimized,
       bodyWeightKg: state.bodyWeightKg,
     );
+    _persist();
   }
 }
 
