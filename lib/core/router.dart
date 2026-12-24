@@ -45,6 +45,30 @@ class GoRouterRefreshStream extends ChangeNotifier {
 const _authLocations = ['/login', '/signup', '/reset-password'];
 const _onboardingLocations = ['/onboarding', '/onboarding-weight'];
 
+/// Kam presmerovat uzivatele podle stavu prihlaseni; `null` = zustat.
+String? authRedirect(AppAuthStatus status, String location) {
+  switch (status) {
+    case AppAuthStatus.loading:
+      return location == '/splash' ? null : '/splash';
+    case AppAuthStatus.signedOut:
+      return _authLocations.contains(location) ? null : '/login';
+    case AppAuthStatus.passwordRecovery:
+      return location == '/new-password' ? null : '/new-password';
+    case AppAuthStatus.needsUsername:
+      return location == '/onboarding' ? null : '/onboarding';
+    case AppAuthStatus.needsWeight:
+      return location == '/onboarding-weight' ? null : '/onboarding-weight';
+    case AppAuthStatus.ready:
+      if (_authLocations.contains(location) ||
+          location == '/new-password' ||
+          _onboardingLocations.contains(location) ||
+          location == '/splash') {
+        return '/home';
+      }
+      return null;
+  }
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
   final controller = ref.read(authControllerProvider.notifier);
 
@@ -52,29 +76,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/splash',
     refreshListenable: GoRouterRefreshStream(controller.changes),
     redirect: (context, state) {
-      final status = ref.read(authControllerProvider);
-      final location = state.matchedLocation;
-
-      switch (status) {
-        case AppAuthStatus.loading:
-          return location == '/splash' ? null : '/splash';
-        case AppAuthStatus.signedOut:
-          return _authLocations.contains(location) ? null : '/login';
-        case AppAuthStatus.passwordRecovery:
-          return location == '/new-password' ? null : '/new-password';
-        case AppAuthStatus.needsUsername:
-          return location == '/onboarding' ? null : '/onboarding';
-        case AppAuthStatus.needsWeight:
-          return location == '/onboarding-weight' ? null : '/onboarding-weight';
-        case AppAuthStatus.ready:
-          if (_authLocations.contains(location) ||
-              location == '/new-password' ||
-              _onboardingLocations.contains(location) ||
-              location == '/splash') {
-            return '/home';
-          }
-          return null;
-      }
+      return authRedirect(
+        ref.read(authControllerProvider),
+        state.matchedLocation,
+      );
     },
     routes: [
       GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
