@@ -12,7 +12,23 @@ import 'active_workout_provider.dart';
 class WorkoutScreen extends ConsumerWidget {
   const WorkoutScreen({super.key});
 
-  void _startEmptyWorkout(BuildContext context, WidgetRef ref) {
+  /// Pokud uz nejaky workout bezi, zeptame se, jestli ho nahradit.
+  Future<bool> _confirmReplaceRunning(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    if (ref.read(activeWorkoutProvider).isEmpty) return true;
+    return showConfirmDialog(
+      context,
+      title: 'Workout in progress',
+      message: 'You have a workout in progress. Discard it and start a new one?',
+      confirmLabel: 'Discard',
+    );
+  }
+
+  Future<void> _startEmptyWorkout(BuildContext context, WidgetRef ref) async {
+    if (!await _confirmReplaceRunning(context, ref)) return;
+    if (!context.mounted) return;
     ref.read(activeWorkoutProvider.notifier).reset();
     context.push('/workout/active');
   }
@@ -22,6 +38,8 @@ class WorkoutScreen extends ConsumerWidget {
     WidgetRef ref,
     Routine routine,
   ) async {
+    if (!await _confirmReplaceRunning(context, ref)) return;
+    if (!context.mounted) return;
     final drafts =
         await ref.read(routineDetailProvider(routine.routineId).future);
     if (!context.mounted) return;
@@ -240,14 +258,6 @@ class _ActionCard extends StatelessWidget {
                         ? null
                         : Colors.white.withValues(alpha: 0.05),
                     borderRadius: BorderRadius.circular(15),
-                    boxShadow: highlight
-                        ? [
-                            BoxShadow(
-                              color: AppTheme.accent.withValues(alpha: 0.4),
-                              blurRadius: 18,
-                            ),
-                          ]
-                        : null,
                   ),
                   child: Icon(
                     icon,

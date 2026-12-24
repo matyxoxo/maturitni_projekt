@@ -257,11 +257,7 @@ class _SummaryCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF16233A), Color(0xFF0E1521)],
-        ),
+        color: AppTheme.surface,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: AppTheme.accent.withValues(alpha: 0.25)),
       ),

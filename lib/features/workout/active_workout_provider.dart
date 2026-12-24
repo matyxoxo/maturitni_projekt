@@ -29,6 +29,15 @@ class WorkoutSet {
   double? distanceMeters;
   String setType;
   bool isCompleted;
+
+  /// Serie bez jedine hodnoty, kterou uzivatel nezaskrtl – zbytek po
+  /// predvyplnenem radku, ktery nepouzil.
+  bool get isBlank =>
+      !isCompleted &&
+      (weightKg ?? 0) <= 0 &&
+      reps <= 0 &&
+      (durationSeconds ?? 0) <= 0 &&
+      (distanceMeters ?? 0) <= 0;
 }
 
 /// Cvik v probihajicim workoutu + jeho serie.
@@ -58,7 +67,7 @@ class ActiveWorkout {
   final List<WorkoutExercise> exercises;
   final bool isMinimized;
 
-  /// Vaha uzivatele z profilu (potreba pro vypocet objemu u cviku s vlastni vahou).
+  /// Vaha uzivatele z profilu.
   final double? bodyWeightKg;
 
   bool get isEmpty => exercises.isEmpty;
@@ -71,38 +80,18 @@ class ActiveWorkout {
     return count;
   }
 
-  /// Celkovy objem workoutu v kg.
+  /// Celkovy objem workoutu v kg: zadana vaha * pocet opakovani.
   ///
-  /// U kazde serie se pocita: efektivni vaha * pocet opakovani.
+  /// Vaha tela se do objemu nepocita (cviky bez zadane vahy maji objem 0),
+  /// stejne jako v historii, na profilu a ve feedu.
   double get totalVolume {
     var volume = 0.0;
     for (final exercise in exercises) {
-      final type = exercise.exercise.exerciseType;
       for (final set in exercise.sets) {
-        volume += _effectiveWeightKg(type, set) * set.reps;
+        volume += (set.weightKg ?? 0) * set.reps;
       }
     }
     return volume;
-  }
-
-  /// Pocita skutecnou zatez podle typu cviku:
-  /// - weight_reps: zadej vaha
-  /// - bodyweight_reps: vaha tela
-  /// - weighted_bodyweight: vaha tela + pridana vaha
-  /// - assisted_bodyweight: vaha tela - asistence
-  double _effectiveWeightKg(String type, WorkoutSet set) {
-    final bodyWeight = bodyWeightKg ?? 0.0;
-    final entered = set.weightKg ?? 0.0;
-    switch (type) {
-      case 'bodyweight_reps':
-        return bodyWeight;
-      case 'weighted_bodyweight':
-        return bodyWeight + entered;
-      case 'assisted_bodyweight':
-        return (bodyWeight - entered).clamp(0, double.infinity);
-      default:
-        return entered;
-    }
   }
 }
 
@@ -143,13 +132,21 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
   /// Nahraje vahu uzivatele z DB (pro vypocet objemu).
   Future<void> _loadBodyWeight() async {
     final userId = Supabase.instance.client.auth.currentUser?.id;
-    if (userId == null) return;
-    final row = await Supabase.instance.client
-        .from('users')
-        .select('body_weight_kg')
-        .eq('id', userId)
-        .maybeSingle();
-    final weight = (row?['body_weight_kg'] as num?)?.toDouble();
+    if (userId == null) {
+      _bodyWeightKg = null;
+      return;
+    }
+    final double? weight;
+    try {
+      final row = await Supabase.instance.client
+          .from('users')
+          .select('body_weight_kg')
+          .eq('id', userId)
+          .maybeSingle();
+      weight = (row?['body_weight_kg'] as num?)?.toDouble();
+    } catch (_) {
+      return;
+    }
     if (weight != null) {
       _bodyWeightKg = weight;
       state = ActiveWorkout(
@@ -292,6 +289,8 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
       exercises: [],
       bodyWeightKg: _bodyWeightKg,
     );
+    // Vaha se mohla zmenit v profilu nebo jde o jineho uzivatele.
+    _loadBodyWeight();
   }
 
   /// Predvyplni workout z rutiny – cilove serie se prenesou jako startovni hodnoty.
@@ -340,8 +339,9 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
     if (userId == null) return 'Not signed in.';
     if (state.isEmpty) return 'Add at least one exercise.';
 
+    String? workoutId;
     try {
-      final workoutId = await _saveWorkoutRow(
+      workoutId = await _saveWorkoutRow(
         client,
         userId,
         title,
@@ -357,9 +357,25 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
       ref.invalidate(rankReportProvider);
       return null;
     } on PostgrestException catch (e) {
+      await _discardPartialWorkout(client, workoutId);
       return e.message;
     } catch (_) {
+      await _discardPartialWorkout(client, workoutId);
       return 'Could not save workout. Please try again.';
+    }
+  }
+
+  /// Pri selhani ulozeni smaze rozepsany workout (serie a cviky se smazou
+  /// kaskadou), aby po opakovanem ulozeni nevznikl duplikat.
+  Future<void> _discardPartialWorkout(
+    SupabaseClient client,
+    String? workoutId,
+  ) async {
+    if (workoutId == null) return;
+    try {
+      await client.from('workouts').delete().eq('workout_id', workoutId);
+    } catch (_) {
+      // Nelze nic delat – uzivatel uvidi puvodni chybu.
     }
   }
 
@@ -402,12 +418,14 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
         .select('workout_exercise_id')
         .single();
 
-    for (var s = 0; s < entry.sets.length; s++) {
+    // Prazdne serie (zadne hodnoty, nezaskrtnuta) se neukladaji.
+    final sets = entry.sets.where((set) => !set.isBlank).toList();
+    for (var s = 0; s < sets.length; s++) {
       await _saveSetRow(
         client,
         exerciseRow['workout_exercise_id'] as String,
         s + 1,
-        entry.sets[s],
+        sets[s],
       );
     }
   }
