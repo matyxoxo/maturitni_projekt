@@ -15,6 +15,7 @@ import '../features/onboarding/username_screen.dart';
 import '../features/onboarding/sex_screen.dart';
 import '../features/profile/edit_profile_screen.dart';
 import '../features/profile/follow_list_screen.dart';
+import '../features/profile/muscle_chart_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/profile/settings_screen.dart';
 import '../features/rank/rank_muscle_screen.dart';
@@ -111,6 +112,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           routineId: state.uri.queryParameters['id'],
           initialName: state.uri.queryParameters['name'],
         ),
+      ),
+      GoRoute(
+        path: '/muscle-chart',
+        builder: (_, _) => const MuscleChartScreen(),
       ),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(

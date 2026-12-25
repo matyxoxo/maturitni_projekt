@@ -482,24 +482,41 @@ class _QuickActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
       children: [
-        Expanded(
-          child: _QuickActionTile(
-            icon: Icons.fitness_center_rounded,
-            title: 'Exercises',
-            subtitle: 'Exercise library',
-            onTap: () => context.push('/exercises'),
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: _QuickActionTile(
+                icon: Icons.fitness_center_rounded,
+                title: 'Exercises',
+                subtitle: 'Exercise library',
+                onTap: () => context.push('/exercises'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _QuickActionTile(
+                icon: Icons.people_alt_rounded,
+                title: 'Find friends',
+                subtitle: 'Grow your circle',
+                onTap: () => context.push('/find-friends'),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _QuickActionTile(
-            icon: Icons.people_alt_rounded,
-            title: 'Find friends',
-            subtitle: 'Grow your circle',
-            onTap: () => context.push('/find-friends'),
-          ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _QuickActionTile(
+                icon: Icons.radar_rounded,
+                title: 'Muscle chart',
+                subtitle: 'Your training balance',
+                onTap: () => context.push('/muscle-chart'),
+              ),
+            ),
+          ],
         ),
       ],
     );
