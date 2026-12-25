@@ -9,6 +9,10 @@ import '../exercises/exercise_repository.dart';
 import '../home/feed_repository.dart';
 import '../home/home_repository.dart';
 import '../profile/profile_repository.dart';
+import '../rank/rank_engine.dart';
+import '../rank/rank_promotion.dart';
+import '../rank/rank_promotion_screen.dart';
+import '../rank/rank_repository.dart';
 import 'active_workout_provider.dart';
 import 'exercise_card.dart';
 import 'finish_workout_screen.dart';
@@ -53,13 +57,22 @@ class ActiveWorkoutScreen extends ConsumerWidget {
   Future<void> _finishWorkout(BuildContext context, WidgetRef ref) async {
     final volume = ref.read(activeWorkoutProvider).totalVolume;
 
+    // Rank před uložením – načítá se na pozadí, zatímco uživatel
+    // vyplňuje finish obrazovku. Po go() už `ref` nepoužijeme.
+    final container = ProviderScope.containerOf(context);
+    final rootNavigator = Navigator.of(context, rootNavigator: true);
+    final rankBefore = _RankSnapshot.start(container);
+
     // Finish obrazovka je fullscreen nad shellem – uzivatel tu jeste muze
     // upravit nazev, dobu trvani a cas zacatku, nebo workout zahodit.
     final result = await Navigator.of(context, rootNavigator: true)
         .push<FinishWorkoutResult>(
           MaterialPageRoute(builder: (_) => const FinishWorkoutScreen()),
         );
-    if (!context.mounted || result == null) return;
+    if (!context.mounted || result == null) {
+      if (result != FinishWorkoutResult.saved) rankBefore.cancel();
+      return;
+    }
 
     if (result == FinishWorkoutResult.saved) {
       ref.invalidate(myWorkoutsProvider);
@@ -70,8 +83,54 @@ class ActiveWorkoutScreen extends ConsumerWidget {
       ref.invalidate(userRecordSetsProvider);
       ref.invalidate(exerciseBestsProvider);
       _showSavedMessage(context, volume);
+      context.go('/workout');
+      await _celebratePromotions(rootNavigator, container, rankBefore);
+      return;
     }
+    rankBefore.cancel();
     context.go('/workout');
+  }
+
+  /// Po uložení znovu načte rank a při povýšení ukáže oslavu.
+  /// Jakákoli chyba se tiše přeskočí – trénink je už uložený.
+  Future<void> _celebratePromotions(
+    NavigatorState navigator,
+    ProviderContainer container,
+    _RankSnapshot rankBefore,
+  ) async {
+    List<RankPromotion> promotions = const [];
+    try {
+      final before = await rankBefore.report;
+      if (before != null) {
+        final after = await container.read(rankReportProvider.future);
+        promotions = diffRankReports(before, after);
+      }
+    } catch (_) {
+      promotions = const [];
+    } finally {
+      rankBefore.cancel();
+    }
+    if (promotions.isEmpty || !navigator.mounted) return;
+
+    // Obrázky cviků jsou jen ozdoba – když se nenačtou, ukáže se zástupná ikona.
+    final images = <String, String?>{};
+    try {
+      for (final exercise in await container.read(exercisesProvider.future)) {
+        images[exercise.name] = exercise.gifUrl;
+      }
+    } catch (_) {}
+    if (!navigator.mounted) return;
+
+    await navigator.push<void>(
+      PageRouteBuilder<void>(
+        opaque: true,
+        transitionDuration: const Duration(milliseconds: 300),
+        pageBuilder: (_, _, _) =>
+            RankPromotionScreen(promotions: promotions, exerciseImages: images),
+        transitionsBuilder: (_, animation, _, child) =>
+            FadeTransition(opacity: animation, child: child),
+      ),
+    );
   }
 
   void _showSavedMessage(BuildContext context, double volumeKg) {
@@ -237,4 +296,26 @@ class _ExerciseList extends StatelessWidget {
       },
     );
   }
+}
+
+/// Rank před uložením tréninku. Drží provider při životě, dokud se
+/// neporovná s rankem po uložení (jinak by se autoDispose provider zrušil).
+class _RankSnapshot {
+  _RankSnapshot._(this._subscription, this.report);
+
+  factory _RankSnapshot.start(ProviderContainer container) {
+    final subscription = container.listen(rankReportProvider, (_, _) {});
+    final report = container
+        .read(rankReportProvider.future)
+        .then<RankReport?>((value) => value)
+        .catchError((Object _) => null);
+    return _RankSnapshot._(subscription, report);
+  }
+
+  final ProviderSubscription<AsyncValue<RankReport>> _subscription;
+
+  /// `null`, když se rank nepodařilo načíst.
+  final Future<RankReport?> report;
+
+  void cancel() => _subscription.close();
 }
