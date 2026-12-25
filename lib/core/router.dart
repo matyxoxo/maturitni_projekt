@@ -18,6 +18,7 @@ import '../features/profile/follow_list_screen.dart';
 import '../features/profile/muscle_chart_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/profile/settings_screen.dart';
+import '../features/profile/training_calendar_screen.dart';
 import '../features/rank/rank_muscle_screen.dart';
 import '../features/rank/rank_screen.dart';
 import '../features/rank/rank_tiers_screen.dart';
@@ -116,6 +117,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/muscle-chart',
         builder: (_, _) => const MuscleChartScreen(),
+      ),
+      GoRoute(
+        path: '/calendar',
+        builder: (_, state) =>
+            TrainingCalendarScreen(userId: state.uri.queryParameters['user']),
       ),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(

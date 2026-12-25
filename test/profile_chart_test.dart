@@ -97,6 +97,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('This week'), findsOneWidget);
 
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -250));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Volume'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Reps'));
@@ -182,6 +184,8 @@ void main() {
       return summaries.single.data!;
     }
 
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -250));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Volume'));
     await tester.pumpAndSettle();
     // Vychozi rozsah 3M = 4200 + 2000.

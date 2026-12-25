@@ -119,14 +119,10 @@ class ProfileScreen extends ConsumerWidget {
                 socialAsync: socialAsync,
                 targetId: targetId,
               ),
-              if (isMe) ...[
-                const SizedBox(height: 14),
-                const _QuickActions(),
-              ],
+              const SizedBox(height: 14),
+              _QuickActions(isMe: isMe, userId: targetId),
               const SizedBox(height: 14),
               _WeeklyChart(historyAsync: historyAsync),
-              const SizedBox(height: 14),
-              _TrainingCalendar(historyAsync: historyAsync),
               const SizedBox(height: 22),
               _UserWorkoutsSection(userId: targetId),
             ],
@@ -478,10 +474,31 @@ class _StatDivider extends StatelessWidget {
 // ============================================================
 
 class _QuickActions extends StatelessWidget {
-  const _QuickActions();
+  const _QuickActions({required this.isMe, required this.userId});
+
+  final bool isMe;
+  final String userId;
 
   @override
   Widget build(BuildContext context) {
+    final calendar = _QuickActionTile(
+      icon: Icons.calendar_month_rounded,
+      title: 'Calendar',
+      subtitle: 'Training days',
+      onTap: () => context.push('/calendar?user=$userId'),
+    );
+
+    // Cizi profil: jen kalendar (zbytek jsou vlastni akce).
+    if (!isMe) {
+      return Row(
+        children: [
+          Expanded(child: calendar),
+          const SizedBox(width: 12),
+          const Expanded(child: SizedBox.shrink()),
+        ],
+      );
+    }
+
     return Column(
       children: [
         Row(
@@ -512,10 +529,12 @@ class _QuickActions extends StatelessWidget {
               child: _QuickActionTile(
                 icon: Icons.radar_rounded,
                 title: 'Muscle chart',
-                subtitle: 'Your training balance',
+                subtitle: 'Training balance',
                 onTap: () => context.push('/muscle-chart'),
               ),
             ),
+            const SizedBox(width: 12),
+            Expanded(child: calendar),
           ],
         ),
       ],
@@ -1212,516 +1231,6 @@ double _niceAxisMax(double value) {
     nice = 10;
   }
   return nice * magnitude;
-}
-
-// ============================================================
-//  Kalendar: tyden / mesic / rok
-// ============================================================
-
-class _TrainingCalendar extends StatefulWidget {
-  const _TrainingCalendar({required this.historyAsync});
-
-  final AsyncValue<List<WorkoutHistoryEntry>> historyAsync;
-
-  @override
-  State<_TrainingCalendar> createState() => _TrainingCalendarState();
-}
-
-class _TrainingCalendarState extends State<_TrainingCalendar> {
-  _CalendarMode _mode = _CalendarMode.month;
-  DateTime _focusedMonth = DateTime(DateTime.now().year, DateTime.now().month);
-  DateTime _focusedWeekStart = _startOfWeek(DateTime.now());
-  int _focusedYear = DateTime.now().year;
-
-  static DateTime _startOfWeek(DateTime date) {
-    // Kalendarni pocitani – Duration by se posunul o hodinu pres zmenu casu.
-    return DateTime(
-      date.year,
-      date.month,
-      date.day - (date.weekday - 1),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final entries = widget.historyAsync.value ?? const <WorkoutHistoryEntry>[];
-    final dayCounts = workoutDayCounts(entries);
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Training calendar',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 3),
-            const Text(
-              'Consistency builds results',
-              style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
-            ),
-            const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              child: SegmentedButton<_CalendarMode>(
-                segments: const [
-                  ButtonSegment(
-                    value: _CalendarMode.week,
-                    label: Text('Week'),
-                  ),
-                  ButtonSegment(
-                    value: _CalendarMode.month,
-                    label: Text('Month'),
-                  ),
-                  ButtonSegment(
-                    value: _CalendarMode.year,
-                    label: Text('Year'),
-                  ),
-                ],
-                selected: {_mode},
-                onSelectionChanged: (selection) =>
-                    setState(() => _mode = selection.first),
-                showSelectedIcon: false,
-                expandedInsets: EdgeInsets.zero,
-              ),
-            ),
-            const SizedBox(height: 16),
-            switch (_mode) {
-              _CalendarMode.week => _buildWeek(dayCounts),
-              _CalendarMode.month => _buildMonth(dayCounts),
-              _CalendarMode.year => _buildYear(entries),
-            },
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ---------- Tyden ----------
-
-  Widget _buildWeek(Map<DateTime, int> dayCounts) {
-    final days = [
-      for (var i = 0; i < 7; i++)
-        DateTime(
-          _focusedWeekStart.year,
-          _focusedWeekStart.month,
-          _focusedWeekStart.day + i,
-        ),
-    ];
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-
-    return Column(
-      children: [
-        _CalendarNav(
-          label:
-              '${days.first.day}.${days.first.month}. – ${days.last.day}.${days.last.month}.${days.last.year}',
-          onPrevious: () => setState(
-            () => _focusedWeekStart = DateTime(
-              _focusedWeekStart.year,
-              _focusedWeekStart.month,
-              _focusedWeekStart.day - 7,
-            ),
-          ),
-          onNext: () => setState(
-            () => _focusedWeekStart = DateTime(
-              _focusedWeekStart.year,
-              _focusedWeekStart.month,
-              _focusedWeekStart.day + 7,
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            for (final day in days)
-              Expanded(
-                child: _WeekDayCell(
-                  day: day,
-                  isToday: day == today,
-                  workoutCount: dayCounts[day] ?? 0,
-                ),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  // ---------- Mesic ----------
-
-  Widget _buildMonth(Map<DateTime, int> dayCounts) {
-    final year = _focusedMonth.year;
-    final month = _focusedMonth.month;
-    final firstDay = DateTime(year, month, 1);
-    final daysInMonth = DateTime(year, month + 1, 0).day;
-    // Pondeli jako prvni sloupec.
-    final leadingBlanks = firstDay.weekday - 1;
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-
-    final cells = <Widget>[
-      for (var i = 0; i < leadingBlanks; i++) const Expanded(child: SizedBox()),
-      for (var day = 1; day <= daysInMonth; day++)
-        Expanded(
-          child: _MonthDayCell(
-            day: day,
-            isToday: DateTime(year, month, day) == today,
-            workoutCount: dayCounts[DateTime(year, month, day)] ?? 0,
-          ),
-        ),
-    ];
-    // Doplnit posledni radek.
-    while (cells.length % 7 != 0) {
-      cells.add(const Expanded(child: SizedBox()));
-    }
-
-    const weekdays = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
-
-    return Column(
-      children: [
-        _CalendarNav(
-          label: '${_monthName(month)} $year',
-          onPrevious: () => setState(
-            () => _focusedMonth =
-                DateTime(_focusedMonth.year, _focusedMonth.month - 1),
-          ),
-          onNext: () => setState(
-            () => _focusedMonth =
-                DateTime(_focusedMonth.year, _focusedMonth.month + 1),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            for (final w in weekdays)
-              Expanded(
-                child: Center(
-                  child: Text(
-                    w,
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.4,
-                      color: AppTheme.textMuted,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        for (var row = 0; row < cells.length ~/ 7; row++)
-          Row(
-            children: [
-              for (var col = 0; col < 7; col++) cells[row * 7 + col],
-            ],
-          ),
-      ],
-    );
-  }
-
-  // ---------- Rok ----------
-
-  Widget _buildYear(List<WorkoutHistoryEntry> entries) {
-    final countsByMonth = List<int>.filled(12, 0);
-    for (final entry in entries) {
-      if (entry.createdAt.year == _focusedYear) {
-        countsByMonth[entry.createdAt.month - 1]++;
-      }
-    }
-    final maxCount = countsByMonth.fold<int>(0, (a, b) => a > b ? a : b);
-
-    return Column(
-      children: [
-        _CalendarNav(
-          label: '$_focusedYear',
-          onPrevious: () => setState(() => _focusedYear--),
-          onNext: () => setState(() => _focusedYear++),
-        ),
-        const SizedBox(height: 12),
-        for (var row = 0; row < 3; row++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
-              children: [
-                for (var col = 0; col < 4; col++)
-                  Expanded(
-                    child: _MonthTile(
-                      month: row * 4 + col + 1,
-                      count: countsByMonth[row * 4 + col],
-                      maxCount: maxCount,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-
-  static String _monthName(int month) {
-    const names = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December',
-    ];
-    return names[month - 1];
-  }
-}
-
-enum _CalendarMode { week, month, year }
-
-class _CalendarNav extends StatelessWidget {
-  const _CalendarNav({
-    required this.label,
-    required this.onPrevious,
-    required this.onNext,
-  });
-
-  final String label;
-  final VoidCallback onPrevious;
-  final VoidCallback onNext;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        _NavButton(icon: Icons.chevron_left_rounded, onPressed: onPrevious),
-        Expanded(
-          child: Center(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ),
-        _NavButton(icon: Icons.chevron_right_rounded, onPressed: onNext),
-      ],
-    );
-  }
-}
-
-class _NavButton extends StatelessWidget {
-  const _NavButton({required this.icon, required this.onPressed});
-
-  final IconData icon;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      onPressed: onPressed,
-      icon: Icon(icon, size: 19),
-      style: IconButton.styleFrom(
-        backgroundColor: Colors.white.withValues(alpha: 0.05),
-        foregroundColor: AppTheme.textMuted,
-        minimumSize: const Size(34, 34),
-        padding: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(11),
-        ),
-      ),
-    );
-  }
-}
-
-/// Cislo dne v tydennim pohledu.
-class _WeekDayCell extends StatelessWidget {
-  const _WeekDayCell({
-    required this.day,
-    required this.isToday,
-    required this.workoutCount,
-  });
-
-  final DateTime day;
-  final bool isToday;
-  final int workoutCount;
-
-  static const _weekdayNames = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
-
-  @override
-  Widget build(BuildContext context) {
-    final active = workoutCount > 0;
-    return Column(
-      children: [
-        Text(
-          _weekdayNames[day.weekday - 1],
-          style: const TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
-            color: AppTheme.textMuted,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            gradient: active ? AppTheme.barGradient : null,
-            color: active
-                ? null
-                : isToday
-                    ? Colors.white.withValues(alpha: 0.05)
-                    : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
-            border: isToday && !active
-                ? Border.all(color: AppTheme.accent.withValues(alpha: 0.7))
-                : null,
-          ),
-          child: Center(
-            child: Text(
-              '${day.day}',
-              style: TextStyle(
-                fontWeight: active || isToday ? FontWeight.w700 : null,
-                color: active
-                    ? Colors.white
-                    : isToday
-                        ? AppTheme.accentBright
-                        : null,
-                fontSize: 13,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          active ? '$workoutCount×' : '',
-          style: const TextStyle(
-            fontSize: 9.5,
-            fontWeight: FontWeight.w700,
-            color: AppTheme.accentBright,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Cislo dne v mesicnim pohledu.
-class _MonthDayCell extends StatelessWidget {
-  const _MonthDayCell({
-    required this.day,
-    required this.isToday,
-    required this.workoutCount,
-  });
-
-  final int day;
-  final bool isToday;
-  final int workoutCount;
-
-  @override
-  Widget build(BuildContext context) {
-    final active = workoutCount > 0;
-    return Padding(
-      padding: const EdgeInsets.all(2.5),
-      child: Container(
-        height: 40,
-        decoration: BoxDecoration(
-          gradient: active ? AppTheme.barGradient : null,
-          color: active
-              ? null
-              : isToday
-                  ? Colors.white.withValues(alpha: 0.05)
-                  : Colors.transparent,
-          borderRadius: BorderRadius.circular(11),
-          border: isToday && !active
-              ? Border.all(color: AppTheme.accent.withValues(alpha: 0.7))
-              : null,
-        ),
-        child: Center(
-          child: Text(
-            '$day',
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: active || isToday ? FontWeight.w700 : null,
-              color: active
-                  ? Colors.white
-                  : isToday
-                      ? AppTheme.accentBright
-                      : null,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Dlazdice mesice v rocnim pohledu.
-class _MonthTile extends StatelessWidget {
-  const _MonthTile({
-    required this.month,
-    required this.count,
-    required this.maxCount,
-  });
-
-  final int month;
-  final int count;
-  final int maxCount;
-
-  static const _names = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final intensity = maxCount > 0 ? count / maxCount : 0.0;
-    final active = count > 0;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 3),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 11),
-        decoration: BoxDecoration(
-          gradient: active
-              ? LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    AppTheme.accent.withValues(alpha: 0.25 + 0.55 * intensity),
-                    AppTheme.accent.withValues(alpha: 0.10 + 0.30 * intensity),
-                  ],
-                )
-              : null,
-          color: active ? null : Colors.white.withValues(alpha: 0.03),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: active
-                ? AppTheme.accent.withValues(alpha: 0.35)
-                : Colors.white.withValues(alpha: 0.05),
-          ),
-        ),
-        child: Column(
-          children: [
-            Text(
-              _names[month - 1],
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: active ? Colors.white : AppTheme.textMuted,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '$count',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                color: active ? Colors.white : AppTheme.textMuted,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 // ============================================================
