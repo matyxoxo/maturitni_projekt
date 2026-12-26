@@ -73,7 +73,7 @@ void main() {
   });
 
   group('Jeden cvik', () {
-    test('100 kg x 1 na benchpressu je Platinum III', () {
+    test('100 kg x 1 na benchpressu je Platinum II', () {
       final report = _report([
         _history('Barbell Bench Press', [
           _session(1, [(100, 1)]),
@@ -81,17 +81,17 @@ void main() {
       ]);
       final bench = _exercise(report, 'Barbell Bench Press');
 
-      expect(bench.rank.label, 'Platinum III');
+      expect(bench.rank.label, 'Platinum II');
       expect(bench.e1rmKg, closeTo(100, 0.001));
       expect(bench.sets12w, 1);
     });
 
     test('hranice benchpressu pro muze jsou pevne v kg', () {
       final scale = rankStandardFor('Barbell Bench Press')!.scaleFor();
-      const expected = [43, 57, 72, 86, 101, 116, 131, 146];
+      const expected = [50, 62, 79, 92, 107, 120, 138, 151];
 
       for (var i = 0; i < expected.length; i++) {
-        expect(scale.thresholds[i], closeTo(expected[i], 1), reason: 'prah $i');
+        expect(scale.thresholds[i], expected[i], reason: 'prah $i');
       }
     });
 
@@ -541,12 +541,18 @@ void main() {
       final cable = rankStandardFor('Cable Lateral Raise')!.scaleFor();
       final oneArm = rankStandardFor('Cable One Arm Lateral Raise')!.scaleFor();
       for (var i = 0; i < 8; i++) {
-        expect(oneArm.thresholds[i], closeTo(cable.thresholds[i] * 0.5, 1e-9));
+        // Prahy jsou v celých kilech a každý rank je aspoň 3 kg široký,
+        // takže u hodně lehkých cviků je poloviční práh jen přibližný.
+        expect(oneArm.thresholds[i], lessThanOrEqualTo(cable.thresholds[i]));
+        expect(
+          oneArm.thresholds[i],
+          greaterThanOrEqualTo(cable.thresholds[i] * 0.5 - 1),
+        );
       }
 
       final ez = rankStandardFor('Ez-bar Close-grip Bench Press')!.scaleFor();
       final bar = rankStandardFor('Barbell Close-grip Bench Press')!.scaleFor();
-      expect(ez.thresholds.first, closeTo(bar.thresholds.first * 0.9, 1e-9));
+      expect(ez.thresholds.first, closeTo(bar.thresholds.first * 0.9, 1));
     });
 
     test('varianta ma rank v reportu a jednoruckova varianta je na cinku', () {

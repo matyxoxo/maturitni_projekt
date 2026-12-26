@@ -20,7 +20,7 @@ const List<double> rankPublishedPercentiles = [5, 20, 50, 80, 95];
 /// a běžný pravidelný cvičenec byl uprostřed (Platinum). Strength Level
 /// publikuje jen percentily 5, 20, 50, 80 a 95; mezi nimi se interpoluje
 /// lineárně, pod 5. a nad 95. percentilem se pokračuje stejným sklonem.
-const List<double> rankBoundaryPercentiles = [-5, 6, 18, 35, 54, 71, 84, 92];
+const List<double> rankBoundaryPercentiles = [0, 10, 25, 42, 60, 75, 88, 95];
 
 /// Vzorová váha těla, pro kterou se z tabulek Strength Level berou prahy.
 ///
@@ -77,7 +77,9 @@ class RankStandard {
         : kRankReferenceWeightMaleKg;
     final levels = _levelsAt(rows, referenceKg);
     return RankScale(
-      thresholds: [for (final kg in _thresholdsKgAt(levels)) kg * coefficient],
+      thresholds: _wholeKg([
+        for (final kg in _thresholdsKgAt(levels)) kg * coefficient,
+      ]),
     );
   }
 }
@@ -137,6 +139,17 @@ List<double> _thresholdsKgAt(List<double> levels) {
     thresholds.add(math.max(raw, floor));
   }
   return thresholds;
+}
+
+/// Zaokrouhlí prahy na celá kila a zajistí, aby každý rank byl aspoň
+/// 3 kg široký (každá ze tří divizí tak má aspoň 1 kg).
+List<double> _wholeKg(List<double> raw) {
+  final result = <double>[];
+  for (final kg in raw) {
+    final floor = result.isEmpty ? 3.0 : result.last + 3;
+    result.add(math.max(kg.roundToDouble(), floor));
+  }
+  return result;
 }
 
 double _lerp(double a, double b, double t) => a + (b - a) * t;

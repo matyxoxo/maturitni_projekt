@@ -177,17 +177,31 @@ class RankScale {
 
   final List<double> thresholds;
 
+  /// Hranice tří divizí ranku [tier] v celých kilech: [lo, d2, d3, hi].
+  List<double> _divisionEdges(int tier) {
+    final lo = tier == 0 ? 0.0 : thresholds[tier - 1];
+    final hi = thresholds[tier];
+    return [
+      lo,
+      (lo + (hi - lo) / 3).roundToDouble(),
+      (lo + (hi - lo) * 2 / 3).roundToDouble(),
+      hi,
+    ];
+  }
+
   /// Převede skóre cviku na rank.
   RankValue rankForScore(double score) {
     if (!score.isFinite || score <= 0) return const RankValue(0);
 
     for (var i = 0; i < thresholds.length; i++) {
-      final hi = thresholds[i];
-      if (score < hi) {
-        final lo = i == 0 ? 0.0 : thresholds[i - 1];
-        final span = math.max(hi - lo, 1e-9);
-        final fraction = ((score - lo) / span).clamp(0.0, 1.0);
-        return RankValue(i * 3 + fraction * 3);
+      if (score >= thresholds[i]) continue;
+      final edges = _divisionEdges(i);
+      for (var d = 0; d < 3; d++) {
+        if (score < edges[d + 1] || d == 2) {
+          final span = math.max(edges[d + 1] - edges[d], 1e-9);
+          final fraction = ((score - edges[d]) / span).clamp(0.0, 1.0);
+          return RankValue(i * 3 + d + fraction);
+        }
       }
     }
 
@@ -203,9 +217,6 @@ class RankScale {
     if (index >= thresholds.length - 1 && points >= 24) {
       return thresholds.last;
     }
-    final lo = index == 0 ? 0.0 : thresholds[index - 1];
-    final hi = thresholds[index];
-    final fraction = (points - index * 3) / 3;
-    return lo + (hi - lo) * fraction.clamp(0.0, 1.0);
+    return _divisionEdges(index)[(points - index * 3).floor().clamp(0, 3)];
   }
 }
