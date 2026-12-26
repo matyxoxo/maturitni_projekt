@@ -22,14 +22,14 @@ class RankTiersScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 36),
         children: [
-          _TiersHeader(current: current),
-          const SizedBox(height: 20),
+          if (current != null) ...[
+            _TiersHeader(current: current),
+            const SizedBox(height: 14),
+          ],
           for (final tier in RankTier.values) ...[
             _TierCard(tier: tier, current: current),
             if (tier != RankTier.values.last) const SizedBox(height: 10),
           ],
-          const SizedBox(height: 22),
-          const _TiersNote(),
         ],
       ),
     );
@@ -43,109 +43,32 @@ class _TiersHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = current?.tier.color ?? AppTheme.accentBright;
+    final rank = current;
+    if (rank == null) return const SizedBox.shrink();
+    final color = rank.tier.color;
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(22),
         gradient: AppTheme.heroGradient,
-        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          const Text(
-            'THE LADDER',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.3,
-              color: AppTheme.textMuted,
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Iron to Alpha',
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.9,
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Nine ranks. Each one is a slice of the community, not a fixed '
-            'weight. Iron to Grandmaster have three divisions; Alpha is the '
-            'top 1 %.',
-            style: TextStyle(
-              fontSize: 12.5,
-              height: 1.5,
-              color: AppTheme.textMuted,
-            ),
-          ),
-          const SizedBox(height: 18),
-          if (current != null)
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: color.withValues(alpha: 0.35)),
+          RankBadge(rank: rank, size: 56),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              rank.label,
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.5,
+                color: color,
               ),
-              child: Row(
-                children: [
-                  RankBadge(rank: current, size: 52),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'YOUR OVERALL RANK',
-                          style: TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1,
-                            color: AppTheme.textMuted,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          current!.label,
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.2,
-                            color: color,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            )
-          else
-            Row(
-              children: [
-                Icon(
-                  Icons.lock_outline_rounded,
-                  size: 14,
-                  color: Colors.white.withValues(alpha: 0.45),
-                ),
-                const SizedBox(width: 6),
-                const Expanded(
-                  child: Text(
-                    'Your overall rank shows up here once it unlocks.',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: AppTheme.textMuted,
-                    ),
-                  ),
-                ),
-              ],
             ),
+          ),
         ],
       ),
     );
@@ -196,15 +119,7 @@ class _TierCard extends StatelessWidget {
               ],
             ],
           ),
-          const SizedBox(height: 2),
-          Text(
-            tier.caption,
-            style: const TextStyle(
-              fontSize: 11.5,
-              color: AppTheme.textMuted,
-            ),
-          ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           if (tier.hasDivisions)
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -274,16 +189,6 @@ class _RankVariant extends StatelessWidget {
               letterSpacing: 1,
               color: highlighted ? color : AppTheme.textMuted,
             ),
-          )
-        else
-          Text(
-            'TOP 1 %',
-            style: TextStyle(
-              fontSize: 9,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.8,
-              color: highlighted ? color : AppTheme.textMuted,
-            ),
           ),
       ],
     );
@@ -312,59 +217,6 @@ class _CurrentBadge extends StatelessWidget {
           letterSpacing: 0.8,
           color: color,
         ),
-      ),
-    );
-  }
-}
-
-class _TiersNote extends StatelessWidget {
-  const _TiersNote();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
-      ),
-      child: const Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'HOW THE LADDER WORKS',
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.1,
-              color: AppTheme.textMuted,
-            ),
-          ),
-          SizedBox(height: 8),
-          Text(
-            'Every lift is scored against fixed standards for your sex. Exercise '
-            'ranks roll up into sub-muscles, sub-muscles into muscle groups, '
-            'and the overall rank is the average of all six groups. It unlocks '
-            'at 10 ranked exercises.',
-            style: TextStyle(
-              fontSize: 12,
-              height: 1.5,
-              color: AppTheme.textMuted,
-            ),
-          ),
-          SizedBox(height: 10),
-          Text(
-            'Thresholds are based on Strength Level\'s public tables. '
-            'Divisions are interpolated between their published '
-            'percentiles.',
-            style: TextStyle(
-              fontSize: 11,
-              height: 1.5,
-              color: AppTheme.textMuted,
-            ),
-          ),
-        ],
       ),
     );
   }

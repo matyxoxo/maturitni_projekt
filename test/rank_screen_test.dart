@@ -115,15 +115,26 @@ void main() {
     expect(find.text('Arms'), findsOneWidget);
     expect(find.text('Legs'), findsOneWidget);
 
+    // Podsvaly jsou na začátku zabalené.
+    expect(find.text('Biceps'), findsNothing);
+
+    // Skupiny s jediným svalem se nerozbalují – název je tam jen jednou.
+    for (final label in ['Chest', 'Shoulders', 'Abs']) {
+      expect(find.text(label), findsOneWidget, reason: 'Chybi $label');
+    }
+
+    for (final group in ['Arms', 'Legs', 'Back']) {
+      final finder = find.text(group);
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
     for (final label in [
       'Biceps',
       'Forearms',
       'Quadriceps',
-      'Back',
       'Upper Back',
-      'Chest',
-      'Shoulders',
-      'Abs',
     ]) {
       expect(find.text(label), findsWidgets, reason: 'Chybi $label');
     }
@@ -205,8 +216,6 @@ void main() {
     await tester.pumpWidget(_app(report, home: const RankTiersScreen()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Iron to Alpha'), findsOneWidget);
-
     for (final tier in RankTier.values) {
       expect(find.text(tier.label), findsOneWidget, reason: 'Chybi $tier');
       expect(
@@ -216,7 +225,6 @@ void main() {
       );
     }
 
-    expect(find.text('Top 1 %'), findsOneWidget);
     expect(find.text(report.global!.label), findsWidgets);
     expect(tester.takeException(), isNull);
   });

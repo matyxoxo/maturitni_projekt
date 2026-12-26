@@ -1,9 +1,11 @@
 import '../../core/errors.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme.dart';
+import 'rank_body.dart';
 import 'rank_engine.dart';
 import 'rank_model.dart';
 import 'rank_repository.dart';
@@ -35,11 +37,6 @@ class RankScreen extends ConsumerWidget {
             onPressed: () => context.push('/rank/tiers'),
             icon: const Icon(Icons.emoji_events_outlined),
           ),
-          IconButton(
-            tooltip: 'How ranks work',
-            onPressed: () => showRankInfoSheet(context),
-            icon: const Icon(Icons.info_outline_rounded),
-          ),
           const SizedBox(width: 4),
         ],
       ),
@@ -50,7 +47,10 @@ class RankScreen extends ConsumerWidget {
           loading: () =>
               const _CenteredScroll(child: CircularProgressIndicator()),
           error: (error, _) => _CenteredScroll(
-            child: _ErrorState(message: friendlyError(error), onRetry: () => _refresh(ref)),
+            child: _ErrorState(
+              message: friendlyError(error),
+              onRetry: () => _refresh(ref),
+            ),
           ),
           data: (data) => _RankBody(report: data),
         ),
@@ -71,6 +71,8 @@ class _RankBody extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
       children: [
         _OverallCard(report: report),
+        const SizedBox(height: 18),
+        RankBodyMap(report: report),
         const SizedBox(height: 26),
         _SectionHeader(
           title: 'Muscle groups',
@@ -86,12 +88,6 @@ class _RankBody extends StatelessWidget {
             _GroupCard(group: group),
             const SizedBox(height: 12),
           ],
-        if (report.notRankedExerciseNames.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          _NotRankedCard(names: report.notRankedExerciseNames),
-        ],
-        const SizedBox(height: 20),
-        const _FooterNote(),
       ],
     );
   }
@@ -273,14 +269,42 @@ class _UnlockBar extends StatelessWidget {
   }
 }
 
-class _GroupCard extends StatelessWidget {
+class _GroupCard extends StatefulWidget {
   const _GroupCard({required this.group});
 
   final RankGroup group;
 
   @override
+  State<_GroupCard> createState() => _GroupCardState();
+}
+
+class _GroupCardState extends State<_GroupCard> {
+  bool _expanded = false;
+
+  RankGroup get group => widget.group;
+
+  /// Skupina s jediným svalem (Chest, Shoulders, Abs) se nerozbaluje –
+  /// klepnutí rovnou otevře detail svalu.
+  bool get _single => group.muscles.length == 1;
+
+  void _onTap() {
+    if (_single) {
+      final muscle = group.muscles.first;
+      if (muscle.exercises.isEmpty) return;
+      final location = Uri(
+        path: '/rank/muscle',
+        queryParameters: {'group': group.name, 'muscle': muscle.name},
+      ).toString();
+      context.push(location);
+    } else {
+      setState(() => _expanded = !_expanded);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final color = group.rank?.tier.color ?? AppTheme.outline;
+    final tappable = !_single || group.muscles.first.exercises.isNotEmpty;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 14, 10, 8),
@@ -291,95 +315,113 @@ class _GroupCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.only(right: 4),
-            child: Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: color.withValues(alpha: 0.12),
-                    border: Border.all(color: color.withValues(alpha: 0.3)),
-                  ),
-                  child: Icon(
-                    rankGroupIcon(group.name),
-                    size: 21,
-                    color: color,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        group.name,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.2,
+          InkWell(
+            onTap: tappable ? _onTap : null,
+            borderRadius: BorderRadius.circular(16),
+            child: Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: Row(
+                children: [
+                  MuscleBodyBadge(group: group.name, color: color, size: 58),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          group.name,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.2,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            if (group.rank != null)
-                              TextSpan(
-                                text: group.rank!.label,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: color,
+                        const SizedBox(height: 2),
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              if (group.rank != null)
+                                TextSpan(
+                                  text: group.rank!.label,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: color,
+                                  ),
                                 ),
-                              ),
-                            if (group.rank != null)
-                              TextSpan(
-                                text: '  ·  ${group.rankedExercises} ranked',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: AppTheme.textMuted,
+                              if (group.rank != null)
+                                TextSpan(
+                                  text: '  ·  ${group.rankedExercises} ranked',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppTheme.textMuted,
+                                  ),
+                                )
+                              else if (group.isEmpty)
+                                const TextSpan(
+                                  text: 'No ranked sets yet',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppTheme.textMuted,
+                                  ),
+                                )
+                              else
+                                const TextSpan(
+                                  text: 'Rank locked',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppTheme.textMuted,
+                                  ),
                                 ),
-                              )
-                            else if (group.isEmpty)
-                              const TextSpan(
-                                text: 'No ranked sets yet',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: AppTheme.textMuted,
-                                ),
-                              )
-                            else
-                              const TextSpan(
-                                text: 'Rank locked',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: AppTheme.textMuted,
-                                ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                RankBadge(rank: group.rank, size: 52),
-              ],
+                  RankBadge(rank: group.rank, size: 52),
+                  SizedBox(
+                    width: 24,
+                    child: tappable
+                        ? AnimatedRotation(
+                            turns: !_single && _expanded ? 0.25 : 0,
+                            duration: const Duration(milliseconds: 200),
+                            child: const Icon(
+                              Icons.chevron_right_rounded,
+                              size: 20,
+                              color: AppTheme.textMuted,
+                            ),
+                          )
+                        : null,
+                  ),
+                ],
+              ),
             ),
           ),
+          if (!_single)
+            AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              alignment: Alignment.topCenter,
+              child: _expanded
+                  ? Column(
+                      children: [
+                        const SizedBox(height: 6),
+                        for (var i = 0; i < group.muscles.length; i++) ...[
+                          if (i > 0)
+                            Divider(
+                              height: 1,
+                              color: Colors.white.withValues(alpha: 0.05),
+                              indent: 4,
+                              endIndent: 4,
+                            ),
+                          _MuscleRow(group: group, muscle: group.muscles[i]),
+                        ],
+                      ],
+                    )
+                  : const SizedBox(width: double.infinity),
+            ),
           const SizedBox(height: 6),
-          for (var i = 0; i < group.muscles.length; i++) ...[
-            if (i > 0)
-              Divider(
-                height: 1,
-                color: Colors.white.withValues(alpha: 0.05),
-                indent: 4,
-                endIndent: 4,
-              ),
-            _MuscleRow(group: group, muscle: group.muscles[i]),
-          ],
         ],
       ),
     );
@@ -412,15 +454,11 @@ class _MuscleRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
         child: Row(
           children: [
-            Container(
-              width: 3,
-              height: 34,
-              decoration: BoxDecoration(
-                color: hasData
-                    ? color.withValues(alpha: 0.85)
-                    : AppTheme.outline.withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(3),
-              ),
+            MuscleBodyBadge(
+              group: group.name,
+              muscle: muscle.name,
+              color: hasData ? color : null,
+              size: 44,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -494,73 +532,6 @@ class _MuscleRow extends StatelessWidget {
 //  Vedlejsi stavy
 // ============================================================
 
-class _NotRankedCard extends StatelessWidget {
-  const _NotRankedCard({required this.names});
-
-  final List<String> names;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(top: 4),
-      decoration: BoxDecoration(
-        color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
-      ),
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          iconColor: AppTheme.textMuted,
-          collapsedIconColor: AppTheme.textMuted,
-          title: Text(
-            'Not ranked yet (${names.length})',
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-          ),
-          subtitle: const Text(
-            'These exercises have no strength standard yet',
-            style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
-          ),
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final name in names.take(40))
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.04),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.07),
-                        ),
-                      ),
-                      child: Text(
-                        name,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppTheme.textMuted,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _EmptyGroupsCard extends StatelessWidget {
   const _EmptyGroupsCard();
 
@@ -608,19 +579,6 @@ class _SectionHeader extends StatelessWidget {
             style: const TextStyle(fontSize: 12, color: AppTheme.textMuted),
           ),
       ],
-    );
-  }
-}
-
-class _FooterNote extends StatelessWidget {
-  const _FooterNote();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Text(
-      'Ranks come from your own workout history — there is no leaderboard. '
-      'Only completed working sets count; warm-ups are ignored.',
-      style: TextStyle(fontSize: 11, height: 1.5, color: AppTheme.textMuted),
     );
   }
 }
@@ -682,214 +640,6 @@ class _CenteredScroll extends StatelessWidget {
           constraints: BoxConstraints(minHeight: constraints.maxHeight),
           child: Center(child: child),
         ),
-      ),
-    );
-  }
-}
-
-// ============================================================
-//  Vysvetlivky
-// ============================================================
-
-Future<void> showRankInfoSheet(BuildContext context) {
-  final navigator = Navigator.of(context);
-
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: AppTheme.bg,
-    showDragHandle: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-    ),
-    builder: (sheetContext) => DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.82,
-      maxChildSize: 0.95,
-      builder: (context, controller) => ListView(
-        controller: controller,
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
-        children: [
-          const Text(
-            'How ranks work',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.5,
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Every lift has fixed strength standards for men and women, the same '
-            'for everyone. Your rank is built from the bottom up: exercise → sub-muscle → '
-            'muscle group → overall rank.',
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.5,
-              color: AppTheme.textMuted,
-            ),
-          ),
-          const SizedBox(height: 20),
-          const _InfoLabel('THE LADDER'),
-          const SizedBox(height: 10),
-          for (final tier in RankTier.values) _TierRow(tier: tier),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: () {
-              navigator.pop();
-              context.push('/rank/tiers');
-            },
-            icon: const Icon(Icons.emoji_events_outlined, size: 18),
-            label: const Text('See the full ladder'),
-          ),
-          const SizedBox(height: 22),
-          const _InfoLabel('HOW IT IS CALCULATED'),
-          const SizedBox(height: 10),
-          const _InfoBullet(
-            'Only completed working sets count. Warm-ups, drop sets and '
-            'invalid reps are ignored.',
-          ),
-          const _InfoBullet(
-            'Each set is converted to an estimated 1RM, then compared with '
-            'the fixed standards for your sex.',
-          ),
-          const _InfoBullet(
-            'An exercise rank comes from your best set ever, so it never '
-            'goes down — a break or a bad day does not cost you a rank.',
-          ),
-          const _InfoBullet(
-            'A sub-muscle is a weighted average of its exercises (more sets = '
-            'more influence, capped at 12 sets).',
-          ),
-          const _InfoBullet(
-            'A muscle group averages its sub-muscles and the overall rank '
-            'averages all six groups equally.',
-          ),
-          const _InfoBullet(
-            'The overall rank unlocks at $kRankGlobalUnlockCount ranked '
-            'exercises. Everything is calculated from your own history — '
-            'there is no leaderboard.',
-          ),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppTheme.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
-            ),
-            child: const Text(
-              'Thresholds are based on Strength Level\'s public tables for men '
-              'and women (a reference bodyweight of 80 kg for men and 65 kg '
-              'for women). Their five published levels (5th, 20th, 50th, '
-              '80th and 95th percentile) anchor the rank boundaries; '
-              'divisions are interpolated between them. Machine leverage '
-              'varies between gyms.',
-              style: TextStyle(
-                fontSize: 11,
-                height: 1.5,
-                color: AppTheme.textMuted,
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-class _InfoLabel extends StatelessWidget {
-  const _InfoLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: const TextStyle(
-        fontSize: 11,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 1.2,
-        color: AppTheme.textMuted,
-      ),
-    );
-  }
-}
-
-class _TierRow extends StatelessWidget {
-  const _TierRow({required this.tier});
-
-  final RankTier tier;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          RankTierMark(tier: tier, size: 30),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 112,
-            child: Text(
-              tier.label,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: tier.color,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              tier.hasDivisions ? '${tier.caption} · I–III' : tier.caption,
-              style: const TextStyle(
-                fontSize: 11.5,
-                height: 1.35,
-                color: AppTheme.textMuted,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InfoBullet extends StatelessWidget {
-  const _InfoBullet(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            margin: const EdgeInsets.only(top: 6),
-            width: 5,
-            height: 5,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppTheme.accent,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              text,
-              style: const TextStyle(
-                fontSize: 13,
-                height: 1.5,
-                color: AppTheme.textMuted,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

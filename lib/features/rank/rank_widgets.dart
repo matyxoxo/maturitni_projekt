@@ -46,16 +46,27 @@ class RankEmblem extends StatelessWidget {
         height: size,
         child: asset == null
             ? _placeholder()
-            : Image.asset(
-                asset,
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.medium,
-                gaplessPlayback: true,
-                errorBuilder: (_, _, _) => _placeholder(),
+            : Transform.scale(
+                scale: _visualScale(value),
+                child: Image.asset(
+                  asset,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.medium,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, _, _) => _placeholder(),
+                ),
               ),
       ),
     );
   }
+
+  /// Optické zvětšení emblému (bez změny layoutu). Vyšší ranky mají široká
+  /// křídla a ve čtverci vychází štít menší, proto se víc zvětšují.
+  static double _visualScale(RankTier tier) => switch (tier) {
+    RankTier.alpha => 1.3,
+    RankTier.master || RankTier.grandmaster => 1.25,
+    _ => 1.12,
+  };
 
   /// Prázdný odznak pro neznámý rank nebo chybějící obrázek.
   Widget _placeholder() {
@@ -155,11 +166,7 @@ class RankPill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (value != null) ...[
-            Icon(
-              value.tier.icon,
-              size: dense ? 11 : 13,
-              color: color,
-            ),
+            Icon(value.tier.icon, size: dense ? 11 : 13, color: color),
             const SizedBox(width: 5),
           ],
           Text(
@@ -179,11 +186,7 @@ class RankPill extends StatelessWidget {
 
 /// Tenká lišta postupu k dalšímu ranku.
 class RankProgressBar extends StatelessWidget {
-  const RankProgressBar({
-    super.key,
-    required this.rank,
-    this.showLabel = true,
-  });
+  const RankProgressBar({super.key, required this.rank, this.showLabel = true});
 
   final RankValue rank;
   final bool showLabel;
@@ -237,14 +240,14 @@ class RankProgressBar extends StatelessWidget {
 
 /// Ikona skupiny – drží se stejného vizuálního jazyka jako zbytek appky.
 IconData rankGroupIcon(String group) => switch (group) {
-      'Arms' => Icons.fitness_center_rounded,
-      'Legs' => Icons.directions_run_rounded,
-      'Back' => Icons.airline_seat_recline_normal_rounded,
-      'Chest' => Icons.favorite_rounded,
-      'Shoulders' => Icons.accessibility_new_rounded,
-      'Abs' => Icons.self_improvement_rounded,
-      _ => Icons.circle_outlined,
-    };
+  'Arms' => Icons.fitness_center_rounded,
+  'Legs' => Icons.directions_run_rounded,
+  'Back' => Icons.airline_seat_recline_normal_rounded,
+  'Chest' => Icons.favorite_rounded,
+  'Shoulders' => Icons.accessibility_new_rounded,
+  'Abs' => Icons.self_improvement_rounded,
+  _ => Icons.circle_outlined,
+};
 
 String formatRankKg(double kg) {
   if ((kg - kg.roundToDouble()).abs() < 0.05) return kg.round().toString();
@@ -269,21 +272,9 @@ class RankSexSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(
-          child: _choice(
-            RankSex.male,
-            'Men',
-            Icons.male_rounded,
-          ),
-        ),
+        Expanded(child: _choice(RankSex.male, 'Men', Icons.male_rounded)),
         const SizedBox(width: 10),
-        Expanded(
-          child: _choice(
-            RankSex.female,
-            'Women',
-            Icons.female_rounded,
-          ),
-        ),
+        Expanded(child: _choice(RankSex.female, 'Women', Icons.female_rounded)),
       ],
     );
   }
