@@ -32,12 +32,16 @@ class ExerciseThumbnail extends StatelessWidget {
 
     if (gifUrl == null) return placeholder;
 
+    final pixels = (size * MediaQuery.devicePixelRatioOf(context)).round();
+
     return ClipRRect(
       borderRadius: radius,
       child: Image.network(
         gifUrl!,
         width: size,
         height: size,
+        // GIFy se dekódují jen v zobrazené velikosti, ne v plném rozlišení.
+        cacheWidth: pixels,
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) => placeholder,
         loadingBuilder: (context, child, progress) {

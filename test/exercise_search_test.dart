@@ -43,4 +43,58 @@ void main() {
     expect(result.first.name, 'Curl');
     expect(result.first.isRanked, isFalse);
   });
+
+  group('hledani', () {
+    final bench = _exercise(
+      'Barbell Bench Press',
+      group: 'Chest',
+      sub: 'Chest',
+      equipment: 'Barbell',
+    );
+    final inclineDb = _exercise(
+      'Dumbbell Incline Bench Press',
+      group: 'Chest',
+      sub: 'Chest',
+      equipment: 'Dumbbell',
+    );
+    final pushUp = _exercise(
+      'Push Up',
+      group: 'Chest',
+      sub: 'Chest',
+      equipment: 'Body weight',
+    );
+    final all = [bench, inclineDb, pushUp];
+
+    List<String> names(String q) =>
+        filterExercises(all, query: q).map((e) => e.name).toList();
+
+    test('slova v libovolnem poradi', () {
+      expect(names('press bench'), contains('Barbell Bench Press'));
+    });
+
+    test('zacatky slov', () {
+      expect(names('bar ben'), ['Barbell Bench Press']);
+    });
+
+    test('zkratky', () {
+      expect(names('db incline'), ['Dumbbell Incline Bench Press']);
+    });
+
+    test('preklep', () {
+      expect(names('benhc press'), isNotEmpty);
+      expect(names('dumbell'), ['Dumbbell Incline Bench Press']);
+    });
+
+    test('spojene a oddelene slovo', () {
+      expect(names('pushup'), ['Push Up']);
+    });
+
+    test('mnozne cislo', () {
+      expect(names('bench presses'), isNotEmpty);
+    });
+
+    test('nesmysl nic nenajde', () {
+      expect(names('xyzqq'), isEmpty);
+    });
+  });
 }

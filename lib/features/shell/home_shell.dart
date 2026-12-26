@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/confirm_dialog.dart';
+import '../exercises/exercise_repository.dart';
 import '../workout/active_workout_provider.dart';
 import '../workout/rest_timer_provider.dart';
 
@@ -28,6 +29,8 @@ class HomeShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Cviky se načtou hned po přihlášení, ne až při otevření výběru.
+    ref.watch(exercisesProvider);
     final workout = ref.watch(activeWorkoutProvider);
     final showMinimizedBar = !workout.isEmpty && workout.isMinimized;
 
