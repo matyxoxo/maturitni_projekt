@@ -139,6 +139,15 @@ class RankedExercise {
   final double? nextE1rmKg;
 
   bool get hasFreshData => sets12w > 0;
+
+  /// Váha, se kterou je při stejném počtu opakování ([bestReps]) hotový
+  /// další rank – zaokrouhleno nahoru na 0,5 kg. `null` v Alphě.
+  double? get nextSetWeightKg {
+    final target = nextE1rmKg;
+    if (target == null) return null;
+    final factor = 1 + (bestReps - 1) / 30;
+    return (target / factor * 2).ceilToDouble() / 2;
+  }
 }
 
 class RankMuscle {

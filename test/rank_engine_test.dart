@@ -684,4 +684,148 @@ void main() {
       );
     });
   });
+
+  group('Set pro další rank', () {
+    test('stejný počet opakování, váha stačí na další rank', () {
+      final report = _report([
+        _history('Barbell Bench Press', [
+          _session(1, [(100, 8)]),
+        ]),
+      ]);
+      final bench = _exercise(report, 'Barbell Bench Press');
+      final weight = bench.nextSetWeightKg!;
+
+      // Se stejným počtem opakování musí e1RM dosáhnout dalšího ranku.
+      final e1rm = weight * (1 + (bench.bestReps - 1) / 30);
+      expect(e1rm, greaterThanOrEqualTo(bench.nextE1rmKg!));
+      // ...a o víc než půl kila nepřestřelí.
+      expect(e1rm - bench.nextE1rmKg!, lessThan(0.5 * 1.24));
+      expect(weight, greaterThan(bench.bestWeightKg));
+    });
+  });
+
+  group('Pokrytí katalogu', () {
+    // Cviky s váhou, které záměrně nemají rank (gumy, protahování, vlastní váha).
+    const notRanked = <String>{
+    'Assisted Chest Dip (kneeling)',
+    'Assisted Motion Russian Twist',
+    'Assisted Parallel Close Grip Pull-up',
+    'Assisted Pull-up',
+    'Assisted Standing Chin-up',
+    'Assisted Standing Pull-up',
+    'Assisted Triceps Dip (kneeling)',
+    'Assisted Wide-grip Chest Dip (kneeling)',
+    'Band Alternating Biceps Curl',
+    'Band Alternating V-up',
+    'Band Assisted Pull-up',
+    'Band Assisted Wheel Rollerout',
+    'Band Bench Press',
+    'Band Bent-over Hip Extension',
+    'Band Bicycle Crunch',
+    'Band Close-grip Pulldown',
+    'Band Close-grip Push-up',
+    'Band Concentration Curl',
+    'Band Fixed Back Close Grip Pulldown',
+    'Band Fixed Back Underhand Pulldown',
+    'Band Front Lateral Raise',
+    'Band Front Raise',
+    'Band Hip Lift',
+    'Band Horizontal Pallof Press',
+    'Band Jack Knife Sit-up',
+    'Band Kneeling One Arm Pulldown',
+    'Band Kneeling Twisting Crunch',
+    'Band Lying Hip Internal Rotation',
+    'Band Lying Straight Leg Raise',
+    'Band One Arm Overhead Biceps Curl',
+    'Band One Arm Single Leg Split Squat',
+    'Band One Arm Standing Low Row',
+    'Band One Arm Twisting Chest Press',
+    'Band One Arm Twisting Seated Row',
+    'Band Pull Through',
+    'Band Push Sit-up',
+    'Band Reverse Fly',
+    'Band Reverse Wrist Curl',
+    'Band Seated Hip Internal Rotation',
+    'Band Seated Twist',
+    'Band Shoulder Press',
+    'Band Shrug',
+    'Band Side Triceps Extension',
+    'Band Single Leg Calf Raise',
+    'Band Single Leg Reverse Calf Raise',
+    'Band Single Leg Split Squat',
+    'Band Squat',
+    'Band Squat Row',
+    'Band Standing Crunch',
+    'Band Standing Rear Delt Row',
+    'Band Standing Twisting Crunch',
+    'Band Step-up',
+    'Band Stiff Leg Deadlift',
+    'Band Straight Back Stiff Leg Deadlift',
+    'Band Straight Leg Deadlift',
+    'Band Twisting Overhead Press',
+    'Band Two Legs Calf Raise - (band Under Both Legs) V. 2',
+    'Band Underhand Pulldown',
+    'Band V-up',
+    'Band Vertical Pallof Press',
+    'Band Wrist Curl',
+    'Band Y-raise',
+    'Barbell Press Sit-up',
+    'Barbell Rollerout',
+    'Barbell Rollerout From Bench',
+    'Barbell Sitted Alternate Leg Raise',
+    'Barbell Sitted Alternate Leg Raise (female)',
+    'Barbell Standing Ab Rollerout',
+    'Cable Assisted Inverse Leg Curl',
+    'Cable Seated Shoulder Internal Rotation',
+    'Calf Stretch with Rope',
+    'Deep Push Up',
+    'Dumbbell Lying External Shoulder Rotation',
+    'Dumbbell Seated One Arm Rotate',
+    'Dumbbell Single Arm Overhead Carry',
+    'Farmers Walk',
+    'Intermediate Hip Flexor and Quad Stretch',
+    'Kettlebell Turkish Get Up (squat Style)',
+    'Landmine Lateral Raise',
+    'Lever Assisted Chin-up',
+    'Peroneals Stretch',
+    'Posterior Tibialis Stretch',
+    'Push-up Close-grip Off Dumbbell',
+    'Reclining Big Toe Pose with Rope',
+    'Resistance Band Hip Thrusts on Knees (female)',
+    'Resistance Band Leg Extension',
+    'Resistance Band Seated Biceps Curl',
+    'Resistance Band Seated Chest Press',
+    'Resistance Band Seated Hip Abduction',
+    'Resistance Band Seated Shoulder Press',
+    'Resistance Band Seated Straight Back Row',
+    'Roller Back Stretch',
+    'Roller Hip Lat Stretch',
+    'Roller Hip Stretch',
+    'Roller Reverse Crunch',
+    'Roller Seated Shoulder Flexor Depresor Retractor',
+    'Roller Seated Single Leg Shoulder Flexor Depresor Retractor',
+    'Roller Side Lat Stretch',
+    'Standing Hamstring and Calf Stretch with Strap',
+    'Standing Wheel Rollerout',
+    'Wheel Rollerout',
+    };
+
+    test('každý cvik s váhou je rankovaný, nebo je výslovně vyřazený', () {
+      final lines = File('supabase/seed.sql').readAsLinesSync();
+      final rowRe = RegExp(
+        r"^\s*\('([^']*)',\s*'([^']*)',\s*'((?:[^']|'')*)',\s*'([a-z_]+)'",
+      );
+      final skip = notRanked.map(rankExerciseKey).toSet();
+      final missing = <String>[];
+      for (final line in lines) {
+        final match = rowRe.firstMatch(line);
+        if (match == null || match.group(4) != 'weight_reps') continue;
+        final name = match.group(3)!.replaceAll("''", "'");
+        if (rankStandardFor(name) == null && !skip.contains(rankExerciseKey(name))) {
+          missing.add(name);
+        }
+      }
+      expect(missing, isEmpty, reason: 'Cviky bez ranku: $missing');
+    });
+  });
 }

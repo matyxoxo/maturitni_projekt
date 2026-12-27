@@ -199,7 +199,14 @@ void main() {
 
     expect(find.text('Barbell Bench Press'), findsOneWidget);
     expect(find.text('Smith Bench Press'), findsOneWidget);
-    expect(find.text('BEST SET'), findsNWidgets(2));
+    // Detail je na začátku zabalený, otevře se klepnutím na cvik.
+    expect(find.text('Best set'), findsNothing);
+    await tester.tap(find.text('Barbell Bench Press'));
+    await tester.pumpAndSettle();
+    expect(find.text('Best set'), findsOneWidget);
+    expect(find.text('Based on 1RM'), findsOneWidget);
+    expect(find.text('Set for next rank'), findsOneWidget);
+    expect(find.text('Next rank'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
