@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
-import '../../core/widgets/ranked_tag.dart';
 import 'exercise_repository.dart';
 
 /// Prohlizec vsech cviku (jen pro zobrazeni, ne vyber).
@@ -202,10 +201,6 @@ class _ExerciseTile extends StatelessWidget {
                               ),
                             ),
                           ),
-                          if (exercise.isRanked) ...[
-                            const SizedBox(width: 8),
-                            const RankedTag(),
-                          ],
                         ],
                       ),
                       const SizedBox(height: 3),
@@ -316,10 +311,6 @@ class _ExerciseTile extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (exercise.isRanked) ...[
-                  const SizedBox(width: 10),
-                  const RankedTag(),
-                ],
               ],
             ),
             const SizedBox(height: 12),
