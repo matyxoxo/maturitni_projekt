@@ -7,6 +7,8 @@ import '../exercises/exercise_repository.dart';
 import '../rank/rank_repository.dart';
 import '../routines/routines_repository.dart';
 import 'active_workout_storage.dart';
+import 'exercise_history.dart';
+import 'records_repository.dart';
 import 'rest_timer_provider.dart';
 
 // ============================================================
@@ -39,6 +41,31 @@ class WorkoutSet {
       reps <= 0 &&
       (durationSeconds ?? 0) <= 0 &&
       (distanceMeters ?? 0) <= 0;
+}
+
+/// Co jeste chybi k tomu, aby sla serie oznacit jako hotova.
+///
+/// Vraci nazvy chybejicich poli ("weight", "reps"...) nebo prazdny seznam.
+/// Pri asistovanem cviku a cviku s pridanou zatezi vaha chybet muze (nulova
+/// pomoc / jen vlastni vaha), proto se u nich vyzaduji jen opakovani.
+List<String> missingSetFields(String exerciseType, WorkoutSet set) {
+  final hasWeight = (set.weightKg ?? 0) > 0;
+  final hasReps = set.reps > 0;
+  final hasDuration = (set.durationSeconds ?? 0) > 0;
+  final hasDistance = (set.distanceMeters ?? 0) > 0;
+
+  switch (exerciseType) {
+    case 'bodyweight_reps':
+    case 'weighted_bodyweight':
+    case 'assisted_bodyweight':
+      return [if (!hasReps) 'reps'];
+    case 'duration':
+      return [if (!hasDuration) 'time'];
+    case 'distance_duration':
+      return [if (!hasDistance) 'distance', if (!hasDuration) 'time'];
+    default:
+      return [if (!hasWeight) 'weight', if (!hasReps) 'reps'];
+  }
 }
 
 /// Cvik v probihajicim workoutu + jeho serie.
@@ -117,6 +144,9 @@ final workoutClockProvider = StreamProvider<DateTime>((ref) {
 });
 
 /// Ovladac stavu workoutu – pridava/maze cviky a serie, uklada do DB.
+/// Nejvic prazdnych serii, ktere se pri pridani cviku vytvori podle minula.
+const _maxPrefilledSets = 8;
+
 class ActiveWorkoutController extends Notifier<ActiveWorkout> {
   @override
   ActiveWorkout build() {
@@ -168,8 +198,21 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
   // ---------- Cviky ----------
 
   void addExercise(Exercise exercise) {
-    final entry = WorkoutExercise(exercise)
-      ..sets.add(WorkoutSet(weightKg: 0, reps: 0));
+    final entry = WorkoutExercise(exercise);
+    // Stejne serii jako minule (prazdnych – hodnoty se ukazuji jako napoveda
+    // a doplni se klepnutim), aby se do nich nic nezapsalo samo.
+    final previous = ref
+        .read(previousSetsProvider)
+        .value?[exerciseRecordKey(exercise.name)];
+    if (previous == null || previous.isEmpty) {
+      entry.sets.add(WorkoutSet(weightKg: 0, reps: 0));
+    } else {
+      for (var i = 1; i <= previous.length && i <= _maxPrefilledSets; i++) {
+        entry.sets.add(
+          WorkoutSet(weightKg: 0, reps: 0, setType: previous[i]!.setType),
+        );
+      }
+    }
     _updateState((exercises) => exercises.add(entry));
   }
 
@@ -455,61 +498,4 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
     );
     _persist();
   }
-}
-
-// ============================================================
-//  Predchozi workout (napoveda "minule jsi dal...")
-// ============================================================
-
-/// exerciseId -> (setNumber -> "20kg x 10") z posledniho ulozeneho workoutu.
-final previousWorkoutSetsProvider =
-    FutureProvider<Map<String, Map<int, String>>>((ref) async {
-      final client = Supabase.instance.client;
-      final userId = client.auth.currentUser?.id;
-      if (userId == null) return {};
-
-      final lastWorkout = await client
-          .from('workouts')
-          .select('workout_id')
-          .eq('user_id', userId)
-          .order('created_at', ascending: false)
-          .limit(1)
-          .maybeSingle();
-      if (lastWorkout == null) return {};
-
-      final rows = await client
-          .from('workout_sets')
-          .select('''
-        set_number, weight_kg, reps_count,
-        workout_exercises!inner(exercise_id, workout_id)
-      ''')
-          .eq('workout_exercises.workout_id', lastWorkout['workout_id']);
-
-      final result = <String, Map<int, String>>{};
-      for (final row in rows) {
-        final exercise = row['workout_exercises'];
-        final exerciseId = exercise is Map
-            ? exercise['exercise_id'] as String?
-            : null;
-        if (exerciseId == null) continue;
-        final setNumber = row['set_number'] as int;
-        final label = _formatPreviousSetLabel(
-          row['weight_kg'] as num?,
-          row['reps_count'] as int?,
-        );
-        if (label.isEmpty) continue;
-        result.putIfAbsent(exerciseId, () => {})[setNumber] = label;
-      }
-      return result;
-    });
-
-/// Vytvori popisek "20kg x 10" pro zobrazeni minule hodnoty.
-String _formatPreviousSetLabel(num? weightKg, int? reps) {
-  final parts = <String>[];
-  if (weightKg != null) {
-    final w = weightKg.toDouble();
-    parts.add('${w == w.truncateToDouble() ? w.toInt() : w}kg');
-  }
-  if (reps != null) parts.add('x$reps');
-  return parts.join(' ');
 }

@@ -27,6 +27,7 @@ import '../features/shell/home_shell.dart';
 import '../features/social/find_friends_screen.dart';
 import '../features/workout/active_workout_screen.dart';
 import '../features/workout/edit_workout_screen.dart';
+import '../features/workout/exercise_progress_screen.dart';
 import '../features/workout/workout_detail_screen.dart';
 import '../features/workout/workout_screen.dart';
 
@@ -106,6 +107,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/history/:id/edit',
         builder: (_, state) =>
             EditWorkoutScreen(workoutId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/exercise-progress',
+        builder: (_, state) => ExerciseProgressScreen(
+          exerciseName: state.uri.queryParameters['name'] ?? '',
+          gifUrl: state.uri.queryParameters['gif'],
+          subtitle: state.uri.queryParameters['sub'],
+        ),
       ),
       GoRoute(
         path: '/routine-builder',

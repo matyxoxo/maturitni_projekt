@@ -220,7 +220,6 @@ class _EditWorkoutScreenState extends ConsumerState<EditWorkoutScreen> {
     ref.invalidate(userFeedProvider);
     ref.invalidate(myWorkoutsProvider);
     ref.invalidate(workoutDetailProvider(widget.workoutId));
-    ref.invalidate(previousWorkoutSetsProvider);
     ref.invalidate(profileProvider);
     ref.invalidate(rankReportProvider);
     ref.invalidate(userRecordSetsProvider);

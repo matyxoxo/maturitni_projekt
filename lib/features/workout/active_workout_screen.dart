@@ -77,8 +77,7 @@ class ActiveWorkoutScreen extends ConsumerWidget {
     if (result == FinishWorkoutResult.saved) {
       ref.invalidate(myWorkoutsProvider);
       ref.invalidate(feedProvider);
-      ref.invalidate(previousWorkoutSetsProvider);
-      ref.invalidate(profileProvider);
+        ref.invalidate(profileProvider);
       ref.invalidate(workoutHistoryProvider);
       ref.invalidate(userRecordSetsProvider);
       ref.invalidate(exerciseBestsProvider);

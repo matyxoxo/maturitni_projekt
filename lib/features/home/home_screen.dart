@@ -11,7 +11,6 @@ import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/exercise_thumbnail.dart';
 import '../profile/profile_repository.dart';
 import '../rank/rank_repository.dart';
-import '../workout/active_workout_provider.dart';
 import '../workout/records_repository.dart';
 import 'feed_repository.dart';
 import 'home_repository.dart';
@@ -141,7 +140,6 @@ class FeedWorkoutCard extends ConsumerWidget {
     ref.invalidate(profileProvider);
     ref.invalidate(workoutHistoryProvider);
     ref.invalidate(rankReportProvider);
-    ref.invalidate(previousWorkoutSetsProvider);
     ref.invalidate(workoutDetailProvider(workout.workoutId));
   }
 

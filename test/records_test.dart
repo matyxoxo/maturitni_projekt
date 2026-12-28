@@ -5,6 +5,7 @@ import 'package:alphalift/features/home/home_repository.dart';
 import 'package:alphalift/features/home/home_screen.dart';
 import 'package:alphalift/features/workout/active_workout_provider.dart';
 import 'package:alphalift/features/workout/exercise_card.dart';
+import 'package:alphalift/features/workout/exercise_history.dart';
 import 'package:alphalift/features/workout/records_repository.dart';
 import 'package:alphalift/features/workout/workout_detail_screen.dart';
 import 'package:flutter/material.dart';
@@ -370,8 +371,8 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         activeWorkoutProvider.overrideWith(_FakeWorkoutController.new),
-        previousWorkoutSetsProvider.overrideWith(
-          (ref) async => <String, Map<int, String>>{},
+        previousSetsProvider.overrideWith(
+          (ref) async => <String, Map<int, PreviousSet>>{},
         ),
         exerciseBestsProvider.overrideWith(
           (ref) async => <String, ExerciseBests>{

@@ -2,6 +2,7 @@ import 'package:alphalift/core/theme.dart';
 import 'package:alphalift/features/exercises/exercise_repository.dart';
 import 'package:alphalift/features/workout/active_workout_provider.dart';
 import 'package:alphalift/features/workout/exercise_card.dart';
+import 'package:alphalift/features/workout/exercise_history.dart';
 import 'package:alphalift/features/workout/records_repository.dart';
 import 'package:alphalift/features/workout/rest_timer_provider.dart';
 import 'package:flutter/material.dart';
@@ -140,8 +141,8 @@ void main() {
       overrides: [
         activeWorkoutProvider.overrideWith(_FakeWorkoutController.new),
         restTimerNowProvider.overrideWithValue(() => now),
-        previousWorkoutSetsProvider.overrideWith(
-          (ref) async => <String, Map<int, String>>{},
+        previousSetsProvider.overrideWith(
+          (ref) async => <String, Map<int, PreviousSet>>{},
         ),
         exerciseBestsProvider.overrideWith(
           (ref) async => <String, ExerciseBests>{},
@@ -184,6 +185,8 @@ void main() {
     expect(container.read(activeWorkoutProvider).exercises.first.restSeconds, 120);
 
     // Dokonceni serie spusti odecty primo v karte cviku.
+    workout.updateSet(0, 0, weightKg: 60, reps: 8);
+    await tester.pump();
     await tester.tap(find.byIcon(Icons.check_circle_outline));
     await tester.pump();
     expect(find.text('2:00'), findsOneWidget);

@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../routines/routines_repository.dart';
 import 'active_workout_provider.dart';
+import 'exercise_history.dart';
 
 /// Uvodni obrazovka workoutu – spusteni prazdneho workoutu
 /// nebo spusteni/UPRAVA/MAZANI ulozene rutiny.
@@ -84,6 +85,8 @@ class WorkoutScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Nacte historii cviku predem, aby po pridani cviku byly minule hodnoty hned.
+    ref.watch(previousSetsProvider);
     final routinesAsync = ref.watch(routinesProvider);
 
     return Scaffold(

@@ -1,8 +1,10 @@
 import '../../core/errors.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
+import '../workout/exercise_progress_screen.dart';
 import 'exercise_repository.dart';
 
 /// Prohlizec vsech cviku (jen pro zobrazeni, ne vyber).
@@ -14,8 +16,7 @@ class ExerciseBrowserScreen extends ConsumerStatefulWidget {
       _ExerciseBrowserScreenState();
 }
 
-class _ExerciseBrowserScreenState
-    extends ConsumerState<ExerciseBrowserScreen> {
+class _ExerciseBrowserScreenState extends ConsumerState<ExerciseBrowserScreen> {
   String _query = '';
   String? _selectedGroup;
 
@@ -51,8 +52,7 @@ class _ExerciseBrowserScreenState
               data: (_) => _MuscleGroupChips(
                 groups: ref.watch(muscleGroupsProvider),
                 selected: _selectedGroup,
-                onSelected: (group) =>
-                    setState(() => _selectedGroup = group),
+                onSelected: (group) => setState(() => _selectedGroup = group),
               ),
             ),
           ),
@@ -166,7 +166,15 @@ class _ExerciseTile extends StatelessWidget {
         borderRadius: radius,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => _showDetail(context),
+          onTap: () => openExerciseDetail(
+            context,
+            name: exercise.name,
+            gifUrl: exercise.gifUrl,
+            subtitle: [
+              if (exercise.muscleGroup.isNotEmpty) exercise.muscleGroup,
+              if (exercise.equipment != null) exercise.equipment!,
+            ].join(' • '),
+          ),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
@@ -177,11 +185,7 @@ class _ExerciseTile extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: _thumbnail(),
-                  ),
+                  child: SizedBox(width: 48, height: 48, child: _thumbnail()),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -261,103 +265,6 @@ class _ExerciseTile extends StatelessWidget {
           size: 22,
           color: AppTheme.textMuted,
         ),
-      ),
-    );
-  }
-
-  void _showDetail(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (sheetContext) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 18),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            Center(
-              child: exercise.gifUrl != null
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: Image.network(
-                        exercise.gifUrl!,
-                        height: 200,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const SizedBox(height: 80),
-                      ),
-                    )
-                  : const SizedBox(height: 80),
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    exercise.name,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.4,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            _DetailRow(label: 'Muscle group', value: exercise.muscleGroup),
-            _DetailRow(label: 'Sub muscle', value: exercise.subMuscleGroup),
-            if (exercise.equipment != null)
-              _DetailRow(label: 'Equipment', value: exercise.equipment!),
-            _DetailRow(label: 'Type', value: exercise.exerciseType),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _DetailRow extends StatelessWidget {
-  const _DetailRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 110,
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: AppTheme.textMuted,
-                fontSize: 13,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

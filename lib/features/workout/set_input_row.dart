@@ -5,6 +5,7 @@ import '../../core/set_type.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/set_type_sheet.dart';
 import 'active_workout_provider.dart';
+import 'exercise_history.dart';
 import 'records_repository.dart';
 import 'records_widgets.dart';
 
@@ -22,7 +23,7 @@ class SetInputRow extends StatefulWidget {
     required this.onSetTypeChanged,
     required this.onToggleComplete,
     this.onRemoveSet,
-    this.previousLabel = '',
+    this.previous,
     this.showPrevious = true,
     this.records = const <RecordType>[],
   });
@@ -35,7 +36,8 @@ class SetInputRow extends StatefulWidget {
   final ValueChanged<String> onSetTypeChanged;
   final VoidCallback onToggleComplete;
   final VoidCallback? onRemoveSet;
-  final String previousLabel;
+  /// Hodnoty z minuleho treninku (napoveda; klepnutim se doplni do radku).
+  final PreviousSet? previous;
   final bool showPrevious;
 
   /// Rekordy, ktere tato serie prave zalomila (max. 3).
@@ -126,13 +128,14 @@ class _SetInputRowState extends State<SetInputRow> {
                 hasRecord: set.isCompleted && widget.records.isNotEmpty,
               ),
               if (widget.showPrevious)
-                _buildPreviousLabel(widget.previousLabel)
+                _buildPreviousLabel(widget.previous)
               else
                 const SizedBox(width: 8),
               if (widget.config.showWeight)
                 _buildInputField(
                   controller: _weightController,
-                  hint: widget.config.weightLabel.toLowerCase(),
+                  hint: _hintOr(widget.config.weightLabel.toLowerCase(),
+                      widget.previous?.weightKg),
                   style: inputStyle,
                   width: 74,
                   isDecimal: true,
@@ -140,21 +143,21 @@ class _SetInputRowState extends State<SetInputRow> {
               if (widget.config.showReps)
                 _buildInputField(
                   controller: _repsController,
-                  hint: 'reps',
+                  hint: _hintOr('reps', widget.previous?.reps.toDouble()),
                   style: inputStyle,
                   width: 64,
                 ),
               if (widget.config.showDuration)
                 _buildInputField(
                   controller: _durationController,
-                  hint: 'sec',
+                  hint: _hintOr('sec', widget.previous?.durationSeconds?.toDouble()),
                   style: inputStyle,
                   width: 64,
                 ),
               if (widget.config.showDistance)
                 _buildInputField(
                   controller: _distanceController,
-                  hint: 'km',
+                  hint: _hintOr('km', widget.previous?.distanceMeters),
                   style: inputStyle,
                   width: 64,
                   isDecimal: true,
@@ -238,16 +241,49 @@ class _SetInputRowState extends State<SetInputRow> {
     }
   }
 
-  Widget _buildPreviousLabel(String label) {
+  Widget _buildPreviousLabel(PreviousSet? previous) {
+    final label = previous?.label ?? '';
     return Expanded(
-      child: Center(
-        child: Text(
-          label,
-          style: const TextStyle(fontSize: 13, color: AppTheme.textMuted),
-          overflow: TextOverflow.ellipsis,
+      child: InkWell(
+        onTap: label.isEmpty ? null : () => _fillFromPrevious(previous!),
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Center(
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 13, color: AppTheme.textMuted),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ),
       ),
     );
+  }
+
+  /// Doplni do radku hodnoty z minuleho treninku.
+  void _fillFromPrevious(PreviousSet previous) {
+    if (widget.config.showWeight) {
+      _weightController.text = _formatNumber(previous.weightKg);
+    }
+    if (widget.config.showReps) {
+      _repsController.text = previous.reps > 0 ? '${previous.reps}' : '';
+    }
+    if (widget.config.showDuration) {
+      _durationController.text = previous.durationSeconds != null
+          ? '${previous.durationSeconds}'
+          : '';
+    }
+    if (widget.config.showDistance) {
+      _distanceController.text = _formatNumber(previous.distanceMeters);
+    }
+    _saveValues();
+  }
+
+  /// Napoveda v prazdnem poli: minula hodnota, jinak nazev pole.
+  String _hintOr(String fallback, double? previous) {
+    final text = _formatNumber(previous);
+    return text.isEmpty ? fallback : text;
   }
 
   Widget _buildInputField({

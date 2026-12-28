@@ -133,7 +133,6 @@ class AuthController extends Notifier<AppAuthStatus> {
     ref.invalidate(searchUsersProvider);
     ref.invalidate(routinesProvider);
     ref.invalidate(routineDetailProvider);
-    ref.invalidate(previousWorkoutSetsProvider);
     ref.invalidate(rankReportProvider);
     ref.invalidate(userRecordSetsProvider);
     ref.invalidate(exerciseBestsProvider);

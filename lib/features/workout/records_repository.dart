@@ -43,7 +43,10 @@ class HistoricalSet {
     required this.setType,
     required this.isCompleted,
     this.cardIndex = 0,
-  });
+    double? rawWeightKg,
+    this.durationSeconds,
+    this.distanceMeters,
+  }) : rawWeightKg = rawWeightKg ?? weightKg;
 
   final String workoutId;
   final DateTime workoutDate;
@@ -58,6 +61,20 @@ class HistoricalSet {
 
   /// Poradi karty cviku ve workoutu (kdyz je stejny cvik pridany vickrat).
   final int cardIndex;
+
+  /// Vaha tak, jak byla zadana. U asistovanych cviku se [weightKg] pro
+  /// rekordy nuluje, ale pro zobrazeni minule hodnoty je potreba puvodni cislo.
+  final double rawWeightKg;
+
+  final int? durationSeconds;
+  final double? distanceMeters;
+
+  /// Serie, ve ktere je vyplnena aspon jedna hodnota.
+  bool get hasValues =>
+      rawWeightKg > 0 ||
+      reps > 0 ||
+      (durationSeconds ?? 0) > 0 ||
+      (distanceMeters ?? 0) > 0;
 
   /// Serie, ktera se vubec pocita do rekodu.
   ///
@@ -358,7 +375,8 @@ final userRecordSetsProvider =
               workout_exercises (
                 exercises (exercise_name, exercise_type),
                 workout_sets (
-                  set_number, weight_kg, reps_count, set_type, is_completed
+                  set_number, weight_kg, reps_count, set_type, is_completed,
+                  duration_seconds, distance_meters
                 )
               )
             ''')
@@ -396,6 +414,9 @@ final userRecordSetsProvider =
                     exerciseType,
                     (set['weight_kg'] as num?)?.toDouble() ?? 0,
                   ),
+                  rawWeightKg: (set['weight_kg'] as num?)?.toDouble() ?? 0,
+                  durationSeconds: set['duration_seconds'] as int?,
+                  distanceMeters: (set['distance_meters'] as num?)?.toDouble(),
                   reps: set['reps_count'] as int? ?? 0,
                   setType: set['set_type'] as String? ?? 'normal',
                   isCompleted: set['is_completed'] as bool? ?? false,

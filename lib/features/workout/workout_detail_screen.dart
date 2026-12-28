@@ -10,6 +10,7 @@ import '../../core/theme.dart';
 import '../../core/widgets/comment_sheet.dart';
 import '../home/feed_repository.dart';
 import '../home/home_repository.dart';
+import 'exercise_progress_screen.dart';
 import 'records_repository.dart';
 import 'records_widgets.dart';
 
@@ -396,20 +397,36 @@ class _ExerciseDetailSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            _GifBox(gifUrl: exercise.gifUrl, size: 44),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                exercise.name,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+        InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => openExerciseDetail(
+            context,
+            name: exercise.name,
+            gifUrl: exercise.gifUrl,
+            subtitle: [
+              if (exercise.muscleGroup.isNotEmpty) exercise.muscleGroup,
+              if (exercise.equipment != null) exercise.equipment!,
+            ].join(' • '),
+          ),
+          child: Row(
+            children: [
+              _GifBox(gifUrl: exercise.gifUrl, size: 44),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  exercise.name,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
-            ),
-          ],
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppTheme.textMuted,
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 8),
         _SetTableHeader(config: config),

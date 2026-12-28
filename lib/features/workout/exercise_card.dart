@@ -6,6 +6,8 @@ import '../../core/theme.dart';
 import '../../core/widgets/exercise_thumbnail.dart';
 import '../exercises/exercise_repository.dart';
 import 'active_workout_provider.dart';
+import 'exercise_history.dart';
+import 'exercise_progress_screen.dart';
 import 'records_repository.dart';
 import 'records_widgets.dart';
 import 'rest_timer_widgets.dart';
@@ -24,7 +26,7 @@ class ExerciseCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final workout = ref.watch(activeWorkoutProvider);
     final entry = workout.exercises[exerciseIndex];
-    final previous = ref.watch(previousWorkoutSetsProvider).value;
+    final previous = ref.watch(previousSetsProvider).value;
     final bests =
         ref.watch(exerciseBestsProvider).value ??
         const <String, ExerciseBests>{};
@@ -58,7 +60,14 @@ class ExerciseCard extends ConsumerWidget {
       exercise: entry.exercise,
       sets: entry.sets,
       recordsBySet: recordsBySet,
-      previousLabels: previous?[entry.exercise.id] ?? const {},
+      previousSets:
+          previous?[exerciseRecordKey(entry.exercise.name)] ?? const {},
+      onShowProgress: () => openExerciseDetail(
+        context,
+        name: entry.exercise.name,
+        gifUrl: entry.exercise.gifUrl,
+        subtitle: _subtitleOf(entry.exercise),
+      ),
       onAddSet: () => controller.addSet(exerciseIndex),
       onRemoveExercise: () => controller.removeExercise(exerciseIndex),
       onSetChanged: (setIndex, set) => controller.updateSet(
@@ -111,7 +120,8 @@ class WorkoutExerciseCard extends StatelessWidget {
     required this.onRemoveSet,
     required this.onToggleComplete,
     this.restTimer,
-    this.previousLabels = const {},
+    this.previousSets = const {},
+    this.onShowProgress,
     this.recordsBySet = const {},
     this.showPrevious = true,
     this.margin = const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -132,14 +142,34 @@ class WorkoutExerciseCard extends StatelessWidget {
   /// ulozeneho workoutu zustava `null`.
   final Widget? restTimer;
 
-  /// setNumber -> popisek minule hodnoty (napr. "20kg x 10").
-  final Map<int, String> previousLabels;
+  /// Cislo serie (od 1) -> hodnoty z minuleho treninku.
+  final Map<int, PreviousSet> previousSets;
+
+  /// Klepnuti na hlavicku cviku otevre jeho detail; `null` = nic nedela.
+  final VoidCallback? onShowProgress;
 
   /// Index serie -> rekordy, ktere serie zalomila.
   final Map<int, List<RecordType>> recordsBySet;
 
   final bool showPrevious;
   final EdgeInsets margin;
+
+  /// Odskrtnout lze jen vyplnenou serii; zruseni zaskrtnuti je vzdy mozne.
+  void _toggle(BuildContext context, int setIndex) {
+    final set = sets[setIndex];
+    if (!set.isCompleted) {
+      final missing = missingSetFields(exercise.exerciseType, set);
+      if (missing.isNotEmpty) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(content: Text('Fill in ${missing.join(' and ')} first.')),
+          );
+        return;
+      }
+    }
+    onToggleComplete(setIndex);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -154,27 +184,37 @@ class WorkoutExerciseCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                ExerciseThumbnail(gifUrl: exercise.gifUrl, size: 48),
-                const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        exercise.name,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
+                  child: InkWell(
+                    onTap: onShowProgress,
+                    borderRadius: BorderRadius.circular(10),
+                    child: Row(
+                      children: [
+                        ExerciseThumbnail(gifUrl: exercise.gifUrl, size: 48),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                exercise.name,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 15,
+                                ),
+                              ),
+                              Text(
+                                exercise.muscleGroup,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppTheme.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      Text(
-                        exercise.muscleGroup,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppTheme.textMuted,
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 IconButton(
@@ -192,13 +232,13 @@ class WorkoutExerciseCard extends StatelessWidget {
                 set: sets[s],
                 setNumber: s + 1,
                 config: config,
-                previousLabel: previousLabels[s + 1] ?? '',
+                previous: previousSets[s + 1],
                 showPrevious: showPrevious,
                 records: recordsBySet[s] ?? const <RecordType>[],
                 onChanged: () => onSetChanged(s, sets[s]),
                 onSetTypeChanged: (setType) => onSetTypeChanged(s, setType),
                 onRemoveSet: () => onRemoveSet(s),
-                onToggleComplete: () => onToggleComplete(s),
+                onToggleComplete: () => _toggle(context, s),
               ),
             Align(
               alignment: Alignment.centerRight,
@@ -214,3 +254,9 @@ class WorkoutExerciseCard extends StatelessWidget {
     );
   }
 }
+
+/// "Chest • Barbell" pod nazvem cviku v detailu.
+String _subtitleOf(Exercise exercise) => [
+  if (exercise.muscleGroup.isNotEmpty) exercise.muscleGroup,
+  if (exercise.equipment != null) exercise.equipment!,
+].join(' • ');
