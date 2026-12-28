@@ -1,32 +1,106 @@
 import 'package:flutter/material.dart';
 
+/// Barvy jednoho rezimu (tmavy / svetly).
+class _Palette {
+  const _Palette({
+    required this.brightness,
+    required this.bg,
+    required this.surface,
+    required this.surfaceHigh,
+    required this.surfaceHighest,
+    required this.outline,
+    required this.textMuted,
+    required this.accentBright,
+    required this.cyan,
+    required this.ink,
+  });
+
+  final Brightness brightness;
+  final Color bg;
+  final Color surface;
+  final Color surfaceHigh;
+  final Color surfaceHighest;
+  final Color outline;
+  final Color textMuted;
+  final Color accentBright;
+  final Color cyan;
+
+  /// Hlavni barva textu a ikon (bila / skoro cerna).
+  final Color ink;
+
+  /// Zaklad pro jemne okraje, deliciky a podbarveni (alpha se dolad uje).
+  Color get overlay =>
+      brightness == Brightness.dark ? Colors.white : Colors.black;
+
+  static const dark = _Palette(
+    brightness: Brightness.dark,
+    bg: Color(0xFF000000),
+    surface: Color(0xFF0B0F17),
+    surfaceHigh: Color(0xFF131A26),
+    surfaceHighest: Color(0xFF1B2433),
+    outline: Color(0xFF232C3B),
+    textMuted: Color(0xFF9AA5B5),
+    accentBright: Color(0xFF5B9CFF),
+    cyan: Color(0xFF43D9FF),
+    ink: Colors.white,
+  );
+
+  static const light = _Palette(
+    brightness: Brightness.light,
+    bg: Color(0xFFF3F5F9),
+    surface: Color(0xFFFFFFFF),
+    surfaceHigh: Color(0xFFEDF0F5),
+    surfaceHighest: Color(0xFFE1E6EE),
+    outline: Color(0xFFD3DAE5),
+    textMuted: Color(0xFF5B6678),
+    accentBright: Color(0xFF1D62E0),
+    cyan: Color(0xFF0A86A8),
+    ink: Color(0xFF0B0F17),
+  );
+}
+
 /// Centrální barevnost a témata AlphaLiftu.
 ///
-/// Paleta: hluboká černá + elektrická modrá. Všechny obrazovky tahají
-/// barvy odsud, takže změna tady se propíše do celé aplikace.
+/// Paleta: hluboká černá + elektrická modrá (tmavý režim) a bílá + stejná
+/// modrá (světlý režim). Všechny obrazovky tahají barvy odsud. Barvy, které
+/// se mezi režimy liší, jsou gettery podle [brightness]; po přepnutí režimu
+/// aplikace znovu sestaví celý strom (viz `app.dart`).
 class AppTheme {
   AppTheme._();
 
+  /// Aktualne pouzity rezim. Nastavuje ho `AlphaLiftApp` pred sestavenim
+  /// stromu.
+  static Brightness brightness = Brightness.dark;
+
+  static _Palette get _p =>
+      brightness == Brightness.dark ? _Palette.dark : _Palette.light;
+
   // ---------- Barvy ----------
   static const accent = Color(0xFF2F7BFF);
-  static const accentBright = Color(0xFF5B9CFF);
-  static const cyan = Color(0xFF43D9FF);
+  static Color get accentBright => _p.accentBright;
+  static Color get cyan => _p.cyan;
 
-  static const bg = Color(0xFF000000);
-  static const surface = Color(0xFF0B0F17);
-  static const surfaceHigh = Color(0xFF131A26);
-  static const surfaceHighest = Color(0xFF1B2433);
-  static const outline = Color(0xFF232C3B);
+  static Color get bg => _p.bg;
+  static Color get surface => _p.surface;
+  static Color get surfaceHigh => _p.surfaceHigh;
+  static Color get surfaceHighest => _p.surfaceHighest;
+  static Color get outline => _p.outline;
 
-  static const textMuted = Color(0xFF9AA5B5);
+  static Color get textMuted => _p.textMuted;
   static const success = Color(0xFF3DDC97);
   static const danger = Color(0xFFFF5C6C);
 
+  /// Hlavni barva textu / ikon (na tmavem bila, na svetlem skoro cerna).
+  static Color get ink => _p.ink;
+
+  /// Zaklad pro jemne okraje a podbarveni: bila na tmavem, cerna na svetlem.
+  static Color get overlay => _p.overlay;
+
   // ---------- Gradienty ----------
-  static const heroGradient = LinearGradient(
+  static LinearGradient get heroGradient => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF0B0F17), Color(0xFF0B0F17)],
+    colors: [_p.surface, _p.surface],
   );
 
   static const accentGradient = LinearGradient(
@@ -54,36 +128,65 @@ class AppTheme {
       avatarColors[name.hashCode.abs() % avatarColors.length];
 
   // ---------- Téma ----------
-  static ThemeData get dark {
-    final scheme = ColorScheme.dark(
+  static final ThemeData dark = _build(_Palette.dark);
+  static final ThemeData light = _build(_Palette.light);
+
+  static ThemeData _build(_Palette p) {
+    final bg = p.bg;
+    final surface = p.surface;
+    final surfaceHigh = p.surfaceHigh;
+    final surfaceHighest = p.surfaceHighest;
+    final outline = p.outline;
+    final textMuted = p.textMuted;
+    final accentBright = p.accentBright;
+    final cyan = p.cyan;
+    final isDark = p.brightness == Brightness.dark;
+
+    final scheme = ColorScheme(
+      brightness: p.brightness,
       primary: accent,
       onPrimary: Colors.white,
-      primaryContainer: const Color(0xFF12213D),
-      onPrimaryContainer: const Color(0xFFD8E6FF),
+      primaryContainer: isDark
+          ? const Color(0xFF12213D)
+          : const Color(0xFFDCE8FF),
+      onPrimaryContainer: isDark
+          ? const Color(0xFFD8E6FF)
+          : const Color(0xFF0B2A66),
       secondary: cyan,
-      onSecondary: Colors.black,
-      secondaryContainer: const Color(0xFF16263E),
-      onSecondaryContainer: const Color(0xFFCFE2FF),
+      onSecondary: isDark ? Colors.black : Colors.white,
+      secondaryContainer: isDark
+          ? const Color(0xFF16263E)
+          : const Color(0xFFD9EEF6),
+      onSecondaryContainer: isDark
+          ? const Color(0xFFCFE2FF)
+          : const Color(0xFF083A4C),
       error: danger,
       onError: Colors.white,
       surface: bg,
-      onSurface: Colors.white,
+      onSurface: p.ink,
       onSurfaceVariant: textMuted,
       outline: outline,
-      outlineVariant: const Color(0xFF1B2433),
-      surfaceContainerLowest: const Color(0xFF000000),
-      surfaceContainerLow: const Color(0xFF05070B),
+      outlineVariant: surfaceHighest,
+      surfaceContainerLowest: isDark
+          ? const Color(0xFF000000)
+          : const Color(0xFFFFFFFF),
+      surfaceContainerLow: isDark
+          ? const Color(0xFF05070B)
+          : const Color(0xFFF8F9FC),
       surfaceContainer: surface,
       surfaceContainerHigh: surfaceHigh,
       surfaceContainerHighest: surfaceHighest,
     );
 
     final onSurface = scheme.onSurface;
-    final baseText = ThemeData.dark(useMaterial3: true).textTheme
-        .apply(bodyColor: onSurface, displayColor: onSurface);
+    final baseText = ThemeData(
+      brightness: p.brightness,
+      useMaterial3: true,
+    ).textTheme.apply(bodyColor: onSurface, displayColor: onSurface);
 
     return ThemeData(
       useMaterial3: true,
+      brightness: p.brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: bg,
       splashFactory: InkRipple.splashFactory,
@@ -121,11 +224,11 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+          side: BorderSide(color: p.overlay.withValues(alpha: isDark ? 0.08 : 0.12)),
         ),
       ),
       dividerTheme: DividerThemeData(
-        color: Colors.white.withValues(alpha: 0.07),
+        color: p.overlay.withValues(alpha: isDark ? 0.07 : 0.12),
         thickness: 1,
         space: 1,
       ),
@@ -138,8 +241,8 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: surfaceHigh,
-        hintStyle: const TextStyle(color: textMuted, fontSize: 14),
-        labelStyle: const TextStyle(color: textMuted),
+        hintStyle: TextStyle(color: textMuted, fontSize: 14),
+        labelStyle: TextStyle(color: textMuted),
         prefixIconColor: textMuted,
         suffixIconColor: textMuted,
         contentPadding: const EdgeInsets.symmetric(
@@ -152,7 +255,7 @@ class AppTheme {
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.07)),
+          borderSide: BorderSide(color: p.overlay.withValues(alpha: isDark ? 0.07 : 0.18)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
@@ -176,7 +279,7 @@ class AppTheme {
           backgroundColor: accent,
           foregroundColor: Colors.white,
           disabledBackgroundColor: accent.withValues(alpha: 0.3),
-          disabledForegroundColor: Colors.white.withValues(alpha: 0.4),
+          disabledForegroundColor: Colors.white.withValues(alpha: 0.6),
           elevation: 0,
           textStyle: const TextStyle(
             fontSize: 15,
@@ -193,7 +296,7 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: onSurface,
           minimumSize: const Size.fromHeight(52),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+          side: BorderSide(color: p.overlay.withValues(alpha: isDark ? 0.12 : 0.3)),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
@@ -218,7 +321,7 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         height: 72,
-        backgroundColor: const Color(0xFF000000),
+        backgroundColor: bg,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         indicatorColor: accent.withValues(alpha: 0.18),
@@ -263,7 +366,7 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.06)),
+          side: BorderSide(color: p.overlay.withValues(alpha: 0.06)),
         ),
         titleTextStyle: TextStyle(
           fontSize: 18,
@@ -271,7 +374,7 @@ class AppTheme {
           color: onSurface,
         ),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
+      bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
@@ -284,10 +387,10 @@ class AppTheme {
         elevation: 6,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.06)),
+          side: BorderSide(color: p.overlay.withValues(alpha: 0.06)),
         ),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
+      progressIndicatorTheme: ProgressIndicatorThemeData(
         color: accent,
         linearTrackColor: surfaceHigh,
         circularTrackColor: surfaceHigh,
@@ -298,7 +401,7 @@ class AppTheme {
         disabledColor: surfaceHigh,
         checkmarkColor: Colors.white,
         showCheckmark: false,
-        labelStyle: const TextStyle(
+        labelStyle: TextStyle(
           fontSize: 12.5,
           fontWeight: FontWeight.w600,
           color: textMuted,
@@ -308,7 +411,7 @@ class AppTheme {
           fontWeight: FontWeight.w700,
           color: Colors.white,
         ),
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.07)),
+        side: BorderSide(color: p.overlay.withValues(alpha: 0.07)),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       ),
@@ -325,7 +428,7 @@ class AppTheme {
             return textMuted;
           }),
           side: WidgetStatePropertyAll(
-            BorderSide(color: Colors.white.withValues(alpha: 0.07)),
+            BorderSide(color: p.overlay.withValues(alpha: 0.07)),
           ),
           textStyle: const WidgetStatePropertyAll(
             TextStyle(fontSize: 12, fontWeight: FontWeight.w700),

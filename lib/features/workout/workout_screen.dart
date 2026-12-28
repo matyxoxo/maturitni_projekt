@@ -132,7 +132,7 @@ class WorkoutScreen extends ConsumerWidget {
                   ),
                   child: Text(
                     '${routines.length}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: AppTheme.accentBright,
@@ -149,7 +149,7 @@ class WorkoutScreen extends ConsumerWidget {
             ),
             error: (err, _) => Text(
               friendlyError(err),
-              style: const TextStyle(color: AppTheme.textMuted),
+              style: TextStyle(color: AppTheme.textMuted),
             ),
             data: (routines) {
               if (routines.isEmpty) {
@@ -163,10 +163,10 @@ class WorkoutScreen extends ConsumerWidget {
                     color: AppTheme.surface,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.06),
+                      color: AppTheme.overlay.withValues(alpha: 0.06),
                     ),
                   ),
-                  child: const Column(
+                  child: Column(
                     children: [
                       Icon(
                         Icons.list_alt_rounded,
@@ -244,7 +244,7 @@ class _ActionCard extends StatelessWidget {
           border: Border.all(
             color: highlight
                 ? AppTheme.accent.withValues(alpha: 0.35)
-                : Colors.white.withValues(alpha: 0.06),
+                : AppTheme.overlay.withValues(alpha: 0.06),
           ),
         ),
         child: InkWell(
@@ -260,7 +260,7 @@ class _ActionCard extends StatelessWidget {
                     gradient: highlight ? AppTheme.accentGradient : null,
                     color: highlight
                         ? null
-                        : Colors.white.withValues(alpha: 0.05),
+                        : AppTheme.overlay.withValues(alpha: 0.05),
                     borderRadius: BorderRadius.circular(15),
                   ),
                   child: Icon(
@@ -289,7 +289,7 @@ class _ActionCard extends StatelessWidget {
                         subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           color: AppTheme.textMuted,
                         ),
@@ -297,7 +297,7 @@ class _ActionCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(
+                Icon(
                   Icons.chevron_right_rounded,
                   color: AppTheme.textMuted,
                 ),
@@ -343,7 +343,7 @@ class _RoutineCard extends StatelessWidget {
                     color: AppTheme.accent.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.fitness_center_rounded,
                     size: 19,
                     color: AppTheme.accentBright,
@@ -363,7 +363,7 @@ class _RoutineCard extends StatelessWidget {
                   ),
                 ),
                 PopupMenuButton<String>(
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.more_vert_rounded,
                     size: 20,
                     color: AppTheme.textMuted,
@@ -406,7 +406,7 @@ class _RoutineCard extends StatelessWidget {
                     routine.exerciseNames.isEmpty
                         ? 'No exercises yet'
                         : routine.exerciseNames.join(' • '),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
                       height: 1.4,
                       color: AppTheme.textMuted,

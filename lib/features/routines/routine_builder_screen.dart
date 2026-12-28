@@ -294,7 +294,7 @@ class _ExerciseDraftCard extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.delete_outline_rounded,
                     size: 20,
                     color: AppTheme.textMuted,

@@ -116,7 +116,7 @@ class _CommentSheetState extends ConsumerState<CommentSheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.16),
+                color: AppTheme.overlay.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -131,7 +131,7 @@ class _CommentSheetState extends ConsumerState<CommentSheet> {
                 ),
               ),
             ),
-            Divider(height: 1, color: Colors.white.withValues(alpha: 0.06)),
+            Divider(height: 1, color: AppTheme.overlay.withValues(alpha: 0.06)),
             Expanded(
               child: commentsAsync.when(
                 loading: () =>
@@ -139,12 +139,12 @@ class _CommentSheetState extends ConsumerState<CommentSheet> {
                 error: (err, _) => Center(
                   child: Text(
                     friendlyError(err),
-                    style: const TextStyle(color: AppTheme.textMuted),
+                    style: TextStyle(color: AppTheme.textMuted),
                   ),
                 ),
                 data: (comments) {
                   if (comments.isEmpty) {
-                    return const Center(
+                    return Center(
                       child: Padding(
                         padding: EdgeInsets.all(24),
                         child: Column(
@@ -185,7 +185,7 @@ class _CommentSheetState extends ConsumerState<CommentSheet> {
                 },
               ),
             ),
-            Divider(height: 1, color: Colors.white.withValues(alpha: 0.06)),
+            Divider(height: 1, color: AppTheme.overlay.withValues(alpha: 0.06)),
             SafeArea(
               top: false,
               child: Padding(
@@ -303,7 +303,7 @@ class _CommentTile extends StatelessWidget {
                     ),
                     Text(
                       timeAgo(comment.createdAt),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         color: AppTheme.textMuted,
                       ),
@@ -312,7 +312,7 @@ class _CommentTile extends StatelessWidget {
                       InkWell(
                         onTap: onDelete,
                         borderRadius: BorderRadius.circular(12),
-                        child: const Padding(
+                        child: Padding(
                           padding: EdgeInsets.only(left: 4, top: 2, bottom: 2),
                           child: Icon(
                             Icons.delete_outline_rounded,
@@ -326,10 +326,10 @@ class _CommentTile extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   comment.text,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
                     height: 1.35,
-                    color: Color(0xFFE3EAF6),
+                    color: AppTheme.ink.withValues(alpha: 0.92),
                   ),
                 ),
               ],

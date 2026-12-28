@@ -87,7 +87,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'Join AlphaLift and start tracking your progress.',
                   style: TextStyle(
                     fontSize: 13.5,
@@ -102,7 +102,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     color: AppTheme.surface.withValues(alpha: 0.85),
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.07),
+                      color: AppTheme.overlay.withValues(alpha: 0.07),
                     ),
                   ),
                   child: Column(
@@ -156,10 +156,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   children: [
                     Expanded(
                       child: Divider(
-                        color: Colors.white.withValues(alpha: 0.08),
+                        color: AppTheme.overlay.withValues(alpha: 0.08),
                       ),
                     ),
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(horizontal: 12),
                       child: Text(
                         'or',
@@ -171,7 +171,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     ),
                     Expanded(
                       child: Divider(
-                        color: Colors.white.withValues(alpha: 0.08),
+                        color: AppTheme.overlay.withValues(alpha: 0.08),
                       ),
                     ),
                   ],

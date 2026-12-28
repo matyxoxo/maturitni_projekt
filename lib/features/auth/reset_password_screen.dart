@@ -61,7 +61,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                       color: AppTheme.accent.withValues(alpha: 0.25),
                     ),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.lock_reset_rounded,
                     size: 26,
                     color: AppTheme.accentBright,
@@ -78,7 +78,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Enter your email and we will send you a reset link.',
                   style: TextStyle(
                     fontSize: 14,

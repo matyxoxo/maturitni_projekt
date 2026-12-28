@@ -44,7 +44,7 @@ class _MuscleChartScreenState extends ConsumerState<MuscleChartScreen> {
                 child: Text(
                   friendlyError(err),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppTheme.textMuted),
+                  style: TextStyle(color: AppTheme.textMuted),
                 ),
               ),
             ),
@@ -78,7 +78,7 @@ class _PeriodPicker extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppTheme.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+          border: Border.all(color: AppTheme.overlay.withValues(alpha: 0.08)),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -142,7 +142,7 @@ class _Content extends StatelessWidget {
           ),
         ),
         if (data.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(bottom: 16),
             child: Text(
               'No workouts in this period yet. Log a workout and your '
@@ -223,7 +223,7 @@ class _LegendDot extends StatelessWidget {
         const SizedBox(width: 6),
         Text(
           label,
-          style: const TextStyle(fontSize: 12, color: AppTheme.textMuted),
+          style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
         ),
       ],
     );
@@ -256,7 +256,7 @@ class _StatCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppTheme.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: AppTheme.overlay.withValues(alpha: 0.08)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -375,7 +375,7 @@ class RadarPainter extends CustomPainter {
     final grid = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
-      ..color = Colors.white.withValues(alpha: 0.12);
+      ..color = AppTheme.overlay.withValues(alpha: 0.12);
 
     for (var ring = 1; ring <= _rings; ring++) {
       canvas.drawPath(polygon((_) => ring / _rings), grid);
@@ -408,7 +408,7 @@ class RadarPainter extends CustomPainter {
           children: [
             TextSpan(
               text: labels[i],
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: AppTheme.textMuted,

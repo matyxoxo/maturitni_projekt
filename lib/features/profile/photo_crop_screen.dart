@@ -122,7 +122,7 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> {
       body: SafeArea(
         child: Center(
           child: _failed
-              ? const Text(
+              ? Text(
                   'This image cannot be opened.',
                   style: TextStyle(color: AppTheme.textMuted),
                 )
@@ -180,7 +180,7 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> {
                             ],
                           ),
                         ),
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.fromLTRB(24, 20, 24, 0),
                           child: Text(
                             'Drag and pinch so that what you want to show '

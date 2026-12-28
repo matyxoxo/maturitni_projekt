@@ -81,18 +81,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 22),
-                    const Text(
+                    Text(
                       'AlphaLift',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 40,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -1.2,
-                        color: Colors.white,
+                        color: AppTheme.ink,
                       ),
                     ),
                     const SizedBox(height: 10),
-                    const Text(
+                    Text(
                       'Train. Track. Level up.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
@@ -109,7 +109,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         color: AppTheme.surface.withValues(alpha: 0.85),
                         borderRadius: BorderRadius.circular(24),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.07),
+                          color: AppTheme.overlay.withValues(alpha: 0.07),
                         ),
                       ),
                       child: Column(
@@ -160,10 +160,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       children: [
                         Expanded(
                           child: Divider(
-                            color: Colors.white.withValues(alpha: 0.08),
+                            color: AppTheme.overlay.withValues(alpha: 0.08),
                           ),
                         ),
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.symmetric(horizontal: 12),
                           child: Text(
                             'or',
@@ -175,7 +175,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                         Expanded(
                           child: Divider(
-                            color: Colors.white.withValues(alpha: 0.08),
+                            color: AppTheme.overlay.withValues(alpha: 0.08),
                           ),
                         ),
                       ],
@@ -214,6 +214,6 @@ class _LoginBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Positioned.fill(child: ColoredBox(color: AppTheme.bg));
+    return Positioned.fill(child: ColoredBox(color: AppTheme.bg));
   }
 }

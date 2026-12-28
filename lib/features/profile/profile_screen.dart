@@ -46,7 +46,7 @@ class ProfileScreen extends ConsumerWidget {
         ],
       ),
       body: profileAsync.when(
-        loading: () => const Center(
+        loading: () => Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -68,7 +68,7 @@ class ProfileScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.cloud_off_rounded,
                       color: AppTheme.textMuted,
                       size: 28,
@@ -84,7 +84,7 @@ class ProfileScreen extends ConsumerWidget {
                     const SizedBox(height: 8),
                     SelectableText(
                       '$err',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppTheme.textMuted,
                         fontSize: 13,
                       ),
@@ -183,7 +183,7 @@ class _ProfileHero extends ConsumerWidget {
       decoration: BoxDecoration(
         gradient: AppTheme.heroGradient,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: AppTheme.overlay.withValues(alpha: 0.08)),
       ),
       child: Stack(
         children: [
@@ -219,33 +219,11 @@ class _ProfileHero extends ConsumerWidget {
                             '@${profile.username}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppTheme.accentBright,
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                             ),
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.calendar_month_rounded,
-                                size: 14,
-                                color: AppTheme.textMuted,
-                              ),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  'Member since ${profile.memberSince.day}.${profile.memberSince.month}.${profile.memberSince.year}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: AppTheme.textMuted,
-                                  ),
-                                ),
-                              ),
-                            ],
                           ),
                         ],
                       ),
@@ -260,10 +238,10 @@ class _ProfileHero extends ConsumerWidget {
                     label: const Text('Edit profile'),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size.fromHeight(48),
-                      foregroundColor: Colors.white,
-                      backgroundColor: Colors.white.withValues(alpha: 0.04),
+                      foregroundColor: AppTheme.ink,
+                      backgroundColor: AppTheme.overlay.withValues(alpha: 0.04),
                       side: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.16),
+                        color: AppTheme.overlay.withValues(alpha: 0.3),
                       ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -283,12 +261,14 @@ class _ProfileHero extends ConsumerWidget {
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(48),
                       backgroundColor: isFollowing
-                          ? Colors.white.withValues(alpha: 0.07)
+                          ? AppTheme.overlay.withValues(alpha: 0.07)
                           : AppTheme.accent,
-                      foregroundColor: Colors.white,
+                      foregroundColor: isFollowing
+                          ? AppTheme.ink
+                          : Colors.white,
                       side: isFollowing
                           ? BorderSide(
-                              color: Colors.white.withValues(alpha: 0.14),
+                              color: AppTheme.overlay.withValues(alpha: 0.14),
                             )
                           : BorderSide.none,
                       shape: RoundedRectangleBorder(
@@ -441,7 +421,7 @@ class _StatBlock extends StatelessWidget {
               child: Text(
                 label.toUpperCase(),
                 maxLines: 1,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 9.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.7,
@@ -464,7 +444,7 @@ class _StatDivider extends StatelessWidget {
     return Container(
       width: 1,
       height: 34,
-      color: Colors.white.withValues(alpha: 0.06),
+      color: AppTheme.overlay.withValues(alpha: 0.06),
     );
   }
 }
@@ -564,7 +544,7 @@ class _QuickActionTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppTheme.surface,
           borderRadius: radius,
-          border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+          border: Border.all(color: AppTheme.overlay.withValues(alpha: 0.06)),
         ),
         child: InkWell(
           onTap: onTap,
@@ -598,7 +578,7 @@ class _QuickActionTile extends StatelessWidget {
                   subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     color: AppTheme.textMuted,
                   ),
@@ -728,7 +708,7 @@ class _WeeklyChartState extends State<_WeeklyChart> {
                         _range == _ActivityRange.week
                             ? 'This week'
                             : 'Last 3 months',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           color: AppTheme.textMuted,
                         ),
@@ -772,7 +752,7 @@ class _WeeklyChartState extends State<_WeeklyChart> {
                         padding: const EdgeInsets.only(bottom: 3),
                         child: Text(
                           summary.unit,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: AppTheme.accentBright,
@@ -791,7 +771,7 @@ class _WeeklyChartState extends State<_WeeklyChart> {
             const SizedBox(height: 4),
             Text(
               '${_metricLabel(_metric)} total',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 color: AppTheme.textMuted,
               ),
@@ -855,7 +835,7 @@ class _RangeSwitch extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppTheme.surfaceHigh,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+        border: Border.all(color: AppTheme.overlay.withValues(alpha: 0.07)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1018,7 +998,7 @@ class _ActivityChartBody extends StatelessWidget {
                                       ? FontWeight.w800
                                       : FontWeight.w500,
                                   color: i == highlightIndex
-                                      ? Colors.white
+                                      ? AppTheme.ink
                                       : AppTheme.textMuted,
                                 ),
                               ),
@@ -1062,7 +1042,7 @@ class _ActivityBar extends StatelessWidget {
         gradient: value > 0
             ? (isCurrent ? AppTheme.accentGradient : AppTheme.barGradient)
             : null,
-        color: value > 0 ? null : Colors.white.withValues(alpha: 0.07),
+        color: value > 0 ? null : AppTheme.overlay.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(6),
       ),
     );
@@ -1080,7 +1060,7 @@ class _AxisLabel extends StatelessWidget {
     return Text(
       text,
       maxLines: 1,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 10,
         fontWeight: FontWeight.w600,
         color: AppTheme.textMuted,
@@ -1097,7 +1077,7 @@ class _GridLine extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 1,
-      color: Colors.white.withValues(alpha: 0.06),
+      color: AppTheme.overlay.withValues(alpha: 0.06),
     );
   }
 }
@@ -1273,7 +1253,7 @@ class _UserWorkoutsSection extends ConsumerWidget {
                 ),
                 child: Text(
                   '${workouts.length}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: AppTheme.accentBright,
@@ -1290,7 +1270,7 @@ class _UserWorkoutsSection extends ConsumerWidget {
           ),
           error: (err, _) => Text(
             friendlyError(err),
-            style: const TextStyle(color: AppTheme.textMuted),
+            style: TextStyle(color: AppTheme.textMuted),
           ),
           data: (workouts) {
             if (workouts.isEmpty) {
@@ -1304,10 +1284,10 @@ class _UserWorkoutsSection extends ConsumerWidget {
                   color: AppTheme.surface,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.06),
+                    color: AppTheme.overlay.withValues(alpha: 0.06),
                   ),
                 ),
-                child: const Column(
+                child: Column(
                   children: [
                     Icon(
                       Icons.fitness_center_rounded,

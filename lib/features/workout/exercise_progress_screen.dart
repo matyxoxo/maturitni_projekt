@@ -119,7 +119,7 @@ class _Header extends StatelessWidget {
               width: double.infinity,
               color: AppTheme.surface,
               child: gifUrl == null
-                  ? const Icon(
+                  ? Icon(
                       Icons.fitness_center_rounded,
                       size: 56,
                       color: AppTheme.textMuted,
@@ -127,7 +127,7 @@ class _Header extends StatelessWidget {
                   : Image.network(
                       gifUrl!,
                       fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => const Icon(
+                      errorBuilder: (_, _, _) => Icon(
                         Icons.fitness_center_rounded,
                         size: 56,
                         color: AppTheme.textMuted,
@@ -153,7 +153,7 @@ class _Header extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             subtitle!,
-            style: const TextStyle(fontSize: 13, color: AppTheme.textMuted),
+            style: TextStyle(fontSize: 13, color: AppTheme.textMuted),
           ),
         ],
       ],
@@ -166,7 +166,7 @@ class _EmptyHistory extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
+    return Padding(
       padding: EdgeInsets.symmetric(vertical: 32),
       child: Text(
         'No history yet. Finish a workout with this exercise '
@@ -300,7 +300,7 @@ class _Section extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppTheme.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+        border: Border.all(color: AppTheme.overlay.withValues(alpha: 0.05)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -337,7 +337,7 @@ class _RecordsTable extends StatelessWidget {
       children: [
         for (var i = 0; i < rows.length; i++) ...[
           if (i > 0)
-            Divider(height: 1, color: Colors.white.withValues(alpha: 0.06)),
+            Divider(height: 1, color: AppTheme.overlay.withValues(alpha: 0.06)),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Row(
@@ -361,7 +361,7 @@ class _RecordsTable extends StatelessWidget {
                       ),
                       Text(
                         formatShortDate(rows[i].$2!.date.toLocal()),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           color: AppTheme.textMuted,
                         ),
@@ -415,7 +415,7 @@ class _SessionCard extends StatelessWidget {
     final showDuration = sets.any((s) => (s.durationSeconds ?? 0) > 0);
     final showDistance = sets.any((s) => (s.distanceMeters ?? 0) > 0);
 
-    const headStyle = TextStyle(
+    final headStyle = TextStyle(
       fontSize: 11,
       fontWeight: FontWeight.w700,
       color: AppTheme.textMuted,
@@ -444,7 +444,7 @@ class _SessionCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+            border: Border.all(color: AppTheme.overlay.withValues(alpha: 0.05)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -456,7 +456,7 @@ class _SessionCard extends StatelessWidget {
                       width: 44,
                       height: 44,
                       child: gifUrl == null
-                          ? const ColoredBox(
+                          ? ColoredBox(
                               color: AppTheme.surfaceHigh,
                               child: Icon(
                                 Icons.fitness_center_rounded,
@@ -470,7 +470,7 @@ class _SessionCard extends StatelessWidget {
                               cacheWidth:
                                   (44 * MediaQuery.devicePixelRatioOf(context))
                                       .round(),
-                              errorBuilder: (_, _, _) => const ColoredBox(
+                              errorBuilder: (_, _, _) => ColoredBox(
                                 color: AppTheme.surfaceHigh,
                                 child: Icon(
                                   Icons.fitness_center_rounded,
@@ -497,7 +497,7 @@ class _SessionCard extends StatelessWidget {
                         ),
                         Text(
                           formatShortDate(session.date.toLocal()),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: AppTheme.textMuted,
                           ),
@@ -505,7 +505,7 @@ class _SessionCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     Icons.chevron_right_rounded,
                     color: AppTheme.textMuted,
                   ),
@@ -514,7 +514,7 @@ class _SessionCard extends StatelessWidget {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  const SizedBox(
+                  SizedBox(
                     width: 44,
                     child: Center(child: Text('SET', style: headStyle)),
                   ),
@@ -718,7 +718,7 @@ class ProgressChartPainter extends CustomPainter {
     }
 
     final grid = Paint()
-      ..color = Colors.white.withValues(alpha: 0.08)
+      ..color = AppTheme.overlay.withValues(alpha: 0.08)
       ..strokeWidth = 1;
     for (var i = 0; i <= 3; i++) {
       final y = plot.bottom - plot.height * i / 3;
@@ -771,7 +771,7 @@ class ProgressChartPainter extends CustomPainter {
       canvas.drawCircle(
         at(i),
         isSelected ? 6 : 3.5,
-        Paint()..color = isSelected ? Colors.white : AppTheme.accent,
+        Paint()..color = isSelected ? AppTheme.ink : AppTheme.accent,
       );
     }
 
@@ -818,15 +818,15 @@ class ProgressChartPainter extends CustomPainter {
         children: [
           TextSpan(
             text: value,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w800,
-              color: Colors.white,
+              color: AppTheme.ink,
             ),
           ),
           TextSpan(
             text: '\n${date.day}.${date.month}.${date.year}',
-            style: const TextStyle(fontSize: 11, color: AppTheme.textMuted),
+            style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
           ),
         ],
       ),
@@ -847,7 +847,7 @@ class ProgressChartPainter extends CustomPainter {
       rect,
       Paint()
         ..style = PaintingStyle.stroke
-        ..color = Colors.white.withValues(alpha: 0.12),
+        ..color = AppTheme.overlay.withValues(alpha: 0.12),
     );
     painter.paint(canvas, Offset(left + pad, top + pad));
   }
@@ -866,7 +866,7 @@ class ProgressChartPainter extends CustomPainter {
         TextPainter(
           text: TextSpan(
             text: text,
-            style: const TextStyle(fontSize: 11, color: AppTheme.textMuted),
+            style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
           ),
           textAlign: align,
           textDirection: TextDirection.ltr,

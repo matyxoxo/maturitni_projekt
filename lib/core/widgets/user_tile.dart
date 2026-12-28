@@ -40,7 +40,7 @@ class UserTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
               borderRadius: radius,
-              border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+              border: Border.all(color: AppTheme.overlay.withValues(alpha: 0.06)),
             ),
             child: Row(
               children: [
@@ -49,7 +49,7 @@ class UserTile extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.12),
+                      color: AppTheme.overlay.withValues(alpha: 0.12),
                     ),
                   ),
                   child: CircleAvatar(
@@ -89,7 +89,7 @@ class UserTile extends StatelessWidget {
                           subtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: AppTheme.textMuted,
                           ),
@@ -135,9 +135,9 @@ class _FollowButton extends StatelessWidget {
                 minimumSize: const Size(104, 38),
                 padding: EdgeInsets.zero,
                 foregroundColor: AppTheme.textMuted,
-                backgroundColor: Colors.white.withValues(alpha: 0.04),
+                backgroundColor: AppTheme.overlay.withValues(alpha: 0.04),
                 side: BorderSide(
-                  color: Colors.white.withValues(alpha: 0.12),
+                  color: AppTheme.overlay.withValues(alpha: 0.12),
                 ),
                 textStyle: const TextStyle(
                   fontSize: 12.5,

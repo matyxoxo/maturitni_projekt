@@ -4,7 +4,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/theme.dart';
 import '../../core/widgets/confirm_dialog.dart';
+import '../../core/theme_mode.dart';
 import '../auth/auth_controller.dart';
+import '../workout/rest_notifications.dart';
 import 'profile_repository.dart';
 
 /// Nastaveni – informace o uctu a odhlaseni (uplne dole).
@@ -56,6 +58,33 @@ class SettingsScreen extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
               children: [
+                const _SectionHeader(title: 'Appearance'),
+                const Card(
+                  margin: EdgeInsets.zero,
+                  child: Padding(
+                    padding: EdgeInsets.all(14),
+                    child: _ThemeModePicker(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const _SectionHeader(title: 'Notifications'),
+                Card(
+                  margin: EdgeInsets.zero,
+                  clipBehavior: Clip.antiAlias,
+                  child: SwitchListTile(
+                    secondary: const Icon(Icons.timer_outlined),
+                    title: const Text('Rest timer alert'),
+                    subtitle: const Text(
+                      'Notify me when rest is over, even if the app is in '
+                      'the background',
+                    ),
+                    value: ref.watch(restNotificationsEnabledProvider),
+                    onChanged: (value) => ref
+                        .read(restNotificationsEnabledProvider.notifier)
+                        .setEnabled(value),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 const _SectionHeader(title: 'Account'),
                 Card(
                   margin: EdgeInsets.zero,
@@ -78,6 +107,16 @@ class SettingsScreen extends ConsumerWidget {
                         icon: Icons.emoji_events_outlined,
                         title: 'Standards',
                         value: profile?.sex?.label ?? 'Not set',
+                      ),
+                      const Divider(height: 1),
+                      _InfoTile(
+                        icon: Icons.calendar_month_rounded,
+                        title: 'Member since',
+                        value: profile == null
+                            ? 'Loading...'
+                            : '${profile.memberSince.day}.'
+                                  '${profile.memberSince.month}.'
+                                  '${profile.memberSince.year}',
                       ),
                     ],
                   ),
@@ -168,7 +207,7 @@ class _InfoTile extends StatelessWidget {
           value,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 12.5, color: AppTheme.textMuted),
+          style: TextStyle(fontSize: 12.5, color: AppTheme.textMuted),
         ),
       ),
     );
@@ -187,12 +226,48 @@ class _SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.only(left: 4, bottom: 10),
       child: Text(
         title.toUpperCase(),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11.5,
           fontWeight: FontWeight.w700,
           color: AppTheme.textMuted,
           letterSpacing: 0.9,
         ),
+      ),
+    );
+  }
+}
+
+/// Volba vzhledu: podle systemu / svetly / tmavy.
+class _ThemeModePicker extends ConsumerWidget {
+  const _ThemeModePicker();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(themeModeProvider);
+    return SizedBox(
+      width: double.infinity,
+      child: SegmentedButton<ThemeMode>(
+        showSelectedIcon: false,
+        segments: const [
+          ButtonSegment(
+            value: ThemeMode.system,
+            icon: Icon(Icons.brightness_auto_rounded, size: 18),
+            label: Text('System'),
+          ),
+          ButtonSegment(
+            value: ThemeMode.light,
+            icon: Icon(Icons.light_mode_rounded, size: 18),
+            label: Text('Light'),
+          ),
+          ButtonSegment(
+            value: ThemeMode.dark,
+            icon: Icon(Icons.dark_mode_rounded, size: 18),
+            label: Text('Dark'),
+          ),
+        ],
+        selected: {mode},
+        onSelectionChanged: (selection) =>
+            ref.read(themeModeProvider.notifier).set(selection.first),
       ),
     );
   }

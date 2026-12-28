@@ -61,7 +61,7 @@ class _TrainingCalendarScreenState
               error: (err, _) => Center(
                 child: Text(
                   friendlyError(err),
-                  style: const TextStyle(color: AppTheme.textMuted),
+                  style: TextStyle(color: AppTheme.textMuted),
                 ),
               ),
               data: (entries) => RefreshIndicator(
@@ -100,7 +100,7 @@ class _ViewSwitch extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppTheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: AppTheme.overlay.withValues(alpha: 0.06)),
       ),
       child: Row(
         children: [
@@ -148,7 +148,7 @@ class _ViewSwitch extends StatelessWidget {
 Color _trainedColor(int count) =>
     count >= 2 ? AppTheme.accentBright : AppTheme.accent;
 
-const Color _emptyCell = Color(0x0FFFFFFF);
+Color get _emptyCell => AppTheme.overlay.withValues(alpha: 0.06);
 
 // ============================================================
 //  Pohled: jeden měsíc (šipky nebo přejetí do stran)
@@ -278,7 +278,7 @@ class _MonthCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppTheme.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: AppTheme.overlay.withValues(alpha: 0.06)),
       ),
       child: Column(
         children: [
@@ -348,7 +348,7 @@ class _MonthCard extends StatelessWidget {
                   child: Center(
                     child: Text(
                       label,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: AppTheme.textMuted,
@@ -422,8 +422,8 @@ class _MonthCard extends StatelessWidget {
                 color: trained
                     ? Colors.white
                     : isFuture
-                    ? Colors.white.withValues(alpha: 0.25)
-                    : Colors.white.withValues(alpha: 0.75),
+                    ? AppTheme.overlay.withValues(alpha: 0.25)
+                    : AppTheme.overlay.withValues(alpha: 0.75),
               ),
             ),
           ),
@@ -464,7 +464,7 @@ void _showDaySheet(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.fitness_center_rounded,
                       size: 18,
                       color: AppTheme.accentBright,
@@ -484,7 +484,7 @@ void _showDaySheet(
                           if (workout.volumeKg > 0)
                             formatChartVolume(workout.volumeKg),
                         ].join('  •  '),
-                        style: const TextStyle(color: AppTheme.textMuted),
+                        style: TextStyle(color: AppTheme.textMuted),
                       ),
                     ),
                   ],
@@ -523,7 +523,7 @@ class _MultiYear extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppTheme.surface,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+            border: Border.all(color: AppTheme.overlay.withValues(alpha: 0.06)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -543,7 +543,7 @@ class _MultiYear extends StatelessWidget {
                     ),
                     Text(
                       '${workoutsInYear(counts, year)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                         color: AppTheme.accentBright,
@@ -597,7 +597,7 @@ class _YearHeatmap extends StatelessWidget {
                         kMonthShortNames[m],
                         maxLines: 1,
                         softWrap: false,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
                           color: AppTheme.textMuted,
@@ -664,7 +664,7 @@ class _HeatmapPainter extends CustomPainter {
             Paint()
               ..style = PaintingStyle.stroke
               ..strokeWidth = 1
-              ..color = Colors.white,
+              ..color = AppTheme.ink,
           );
         }
       }

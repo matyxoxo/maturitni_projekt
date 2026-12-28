@@ -39,7 +39,7 @@ class RestTimerSettingRow extends StatelessWidget {
     final radius = BorderRadius.circular(10);
 
     return Material(
-      color: Colors.white.withValues(alpha: 0.03),
+      color: AppTheme.overlay.withValues(alpha: 0.03),
       borderRadius: radius,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -48,7 +48,7 @@ class RestTimerSettingRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           decoration: BoxDecoration(
             borderRadius: radius,
-            border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+            border: Border.all(color: AppTheme.overlay.withValues(alpha: 0.06)),
           ),
           child: Row(
             children: [
@@ -58,7 +58,7 @@ class RestTimerSettingRow extends StatelessWidget {
                 color: enabled ? AppTheme.accentBright : AppTheme.textMuted,
               ),
               const SizedBox(width: 7),
-              const Text(
+              Text(
                 'Rest timer',
                 style: TextStyle(fontSize: 12.5, color: AppTheme.textMuted),
               ),
@@ -71,7 +71,7 @@ class RestTimerSettingRow extends StatelessWidget {
                   color: enabled ? AppTheme.accentBright : AppTheme.textMuted,
                 ),
               ),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
                 size: 16,
                 color: AppTheme.textMuted,
@@ -153,7 +153,7 @@ class _RunningRestTimer extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.timer_rounded,
             size: 17,
             color: AppTheme.accentBright,
@@ -188,7 +188,7 @@ class _RunningRestTimer extends StatelessWidget {
             onPressed: onSkip,
             tooltip: 'Skip rest',
             visualDensity: VisualDensity.compact,
-            icon: const Icon(
+            icon: Icon(
               Icons.close_rounded,
               size: 17,
               color: AppTheme.textMuted,
@@ -261,7 +261,7 @@ class _RestTimerSheetState extends State<RestTimerSheet> {
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 2),
-              const Text(
+              Text(
                 'Starts automatically after every set of this exercise.',
                 style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
               ),

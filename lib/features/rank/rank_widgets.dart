@@ -205,7 +205,7 @@ class RankProgressBar extends StatelessWidget {
               Expanded(
                 child: Text(
                   next == null ? 'Max rank reached' : 'Next: $next',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     color: AppTheme.textMuted,
                     fontWeight: FontWeight.w600,
@@ -229,7 +229,7 @@ class RankProgressBar extends StatelessWidget {
           child: LinearProgressIndicator(
             value: rank.progress,
             minHeight: 6,
-            backgroundColor: Colors.white.withValues(alpha: 0.06),
+            backgroundColor: AppTheme.overlay.withValues(alpha: 0.06),
             color: rank.tier.color,
           ),
         ),
@@ -298,7 +298,7 @@ class RankSexSelector extends StatelessWidget {
             border: Border.all(
               color: selected
                   ? AppTheme.accent
-                  : Colors.white.withValues(alpha: 0.08),
+                  : AppTheme.overlay.withValues(alpha: 0.08),
             ),
           ),
           child: Row(

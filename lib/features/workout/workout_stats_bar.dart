@@ -92,7 +92,7 @@ class _StatItem extends StatelessWidget {
           const SizedBox(height: 1),
           Text(
             caption!,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w600,
               color: AppTheme.textMuted,
@@ -112,7 +112,7 @@ class _StatDivider extends StatelessWidget {
     return Container(
       width: 1,
       height: 34,
-      color: Colors.white.withValues(alpha: 0.07),
+      color: AppTheme.overlay.withValues(alpha: 0.07),
     );
   }
 }

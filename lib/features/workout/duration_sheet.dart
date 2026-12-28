@@ -39,7 +39,7 @@ class _DurationSheetState extends State<DurationSheet> {
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 2),
-              const Text(
+              Text(
                 'How long did the workout take?',
                 style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
               ),
@@ -114,7 +114,7 @@ class _StepButton extends StatelessWidget {
     return Material(
       color: AppTheme.surfaceHigh,
       shape: CircleBorder(
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+        side: BorderSide(color: AppTheme.overlay.withValues(alpha: 0.08)),
       ),
       child: InkWell(
         customBorder: const CircleBorder(),

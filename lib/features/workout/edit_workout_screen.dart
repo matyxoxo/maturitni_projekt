@@ -339,7 +339,7 @@ class _EditWorkoutScreenState extends ConsumerState<EditWorkoutScreen> {
                   onPressed: _saving
                       ? null
                       : () => Navigator.of(context).maybePop(),
-                  child: const Text(
+                  child: Text(
                     'Discard changes',
                     style: TextStyle(color: AppTheme.textMuted),
                   ),
@@ -362,7 +362,7 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 11,
         fontWeight: FontWeight.w700,
         letterSpacing: 1.1,

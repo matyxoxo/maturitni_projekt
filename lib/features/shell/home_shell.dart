@@ -43,7 +43,7 @@ class HomeShell extends ConsumerWidget {
           DecoratedBox(
             decoration: BoxDecoration(
               border: Border(
-                top: BorderSide(color: Colors.white.withValues(alpha: 0.06)),
+                top: BorderSide(color: AppTheme.overlay.withValues(alpha: 0.06)),
               ),
             ),
             child: NavigationBar(
@@ -136,7 +136,7 @@ class _MinimizedWorkoutBar extends ConsumerWidget {
                     color: AppTheme.accent.withValues(alpha: 0.16),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.fitness_center_rounded,
                     size: 16,
                     color: AppTheme.accentBright,

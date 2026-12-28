@@ -94,7 +94,7 @@ class WorkoutDetailScreen extends ConsumerWidget {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.12),
+                          color: AppTheme.overlay.withValues(alpha: 0.12),
                         ),
                       ),
                       child: CircleAvatar(
@@ -135,7 +135,7 @@ class WorkoutDetailScreen extends ConsumerWidget {
                         const SizedBox(height: 2),
                         Text(
                           timeAgo(detail.createdAt),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11.5,
                             color: AppTheme.textMuted,
                           ),
@@ -170,7 +170,7 @@ class WorkoutDetailScreen extends ConsumerWidget {
                     icon: Icons.fitness_center_rounded,
                     label: formatVolume(detail.totalVolumeKg),
                   ),
-                  if (history != null)
+                  if (history != null && records.totalCount > 0)
                     _RecordCountPill(count: records.totalCount),
                 ],
               ),
@@ -213,9 +213,9 @@ class _StatPill extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: 240),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.045),
+        color: AppTheme.overlay.withValues(alpha: 0.045),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: AppTheme.overlay.withValues(alpha: 0.06)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -227,10 +227,10 @@ class _StatPill extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFFDDE6F5),
+                color: AppTheme.ink.withValues(alpha: 0.9),
               ),
             ),
           ),
@@ -256,12 +256,12 @@ class _RecordCountPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: active
             ? color.withValues(alpha: 0.12)
-            : Colors.white.withValues(alpha: 0.045),
+            : AppTheme.overlay.withValues(alpha: 0.045),
         borderRadius: BorderRadius.circular(999),
         border: Border.all(
           color: active
               ? color.withValues(alpha: 0.38)
-              : Colors.white.withValues(alpha: 0.06),
+              : AppTheme.overlay.withValues(alpha: 0.06),
         ),
       ),
       child: Row(
@@ -354,12 +354,12 @@ class _EngagementPill extends StatelessWidget {
         decoration: BoxDecoration(
           color: active
               ? AppTheme.accent.withValues(alpha: 0.16)
-              : Colors.white.withValues(alpha: 0.04),
+              : AppTheme.overlay.withValues(alpha: 0.04),
           borderRadius: BorderRadius.circular(999),
           border: Border.all(
             color: active
                 ? AppTheme.accent.withValues(alpha: 0.3)
-                : Colors.white.withValues(alpha: 0.05),
+                : AppTheme.overlay.withValues(alpha: 0.05),
           ),
         ),
         child: Row(
@@ -421,7 +421,7 @@ class _ExerciseDetailSection extends StatelessWidget {
                   ),
                 ),
               ),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
                 color: AppTheme.textMuted,
               ),
@@ -449,7 +449,7 @@ class _SetTableHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = const TextStyle(
+    final style = TextStyle(
       fontSize: 11,
       fontWeight: FontWeight.w700,
       color: AppTheme.textMuted,

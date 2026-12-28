@@ -155,7 +155,7 @@ class _BodyPainter extends CustomPainter {
     canvas.translate(-v.cx, -v.cy);
 
     final shapes = bodyMuscleShapes[spec.view]!;
-    final base = Paint()..color = Colors.white.withValues(alpha: 0.16);
+    final base = Paint()..color = AppTheme.overlay.withValues(alpha: 0.16);
     final fill = Paint()..color = color;
     final roundEdge = Paint()
       ..style = PaintingStyle.stroke
@@ -258,7 +258,7 @@ class _RankBodyMapState extends State<RankBodyMap> {
       decoration: BoxDecoration(
         color: AppTheme.surface,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: AppTheme.overlay.withValues(alpha: 0.06)),
       ),
       child: Column(
         children: [
@@ -301,7 +301,7 @@ class _MapPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / kBodyCanvasWidth);
-    final base = Paint()..color = Colors.white.withValues(alpha: 0.14);
+    final base = Paint()..color = AppTheme.overlay.withValues(alpha: 0.14);
 
     for (final entry in shapes.entries) {
       final color = colors[entry.key];

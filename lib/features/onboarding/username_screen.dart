@@ -54,7 +54,7 @@ class _UsernameScreenState extends ConsumerState<UsernameScreen> {
                       color: AppTheme.accent.withValues(alpha: 0.25),
                     ),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.alternate_email_rounded,
                     size: 26,
                     color: AppTheme.accentBright,
@@ -71,7 +71,7 @@ class _UsernameScreenState extends ConsumerState<UsernameScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Other lifters will see this name on the leaderboard.',
                   style: TextStyle(
                     color: AppTheme.textMuted,

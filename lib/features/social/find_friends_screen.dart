@@ -64,7 +64,7 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
               error: (err, _) => Center(
                 child: Text(
                   friendlyError(err),
-                  style: const TextStyle(color: AppTheme.textMuted),
+                  style: TextStyle(color: AppTheme.textMuted),
                 ),
               ),
               data: (users) {
@@ -86,7 +86,7 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
                                     AppTheme.accent.withValues(alpha: 0.22),
                               ),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.person_search_rounded,
                               size: 34,
                               color: AppTheme.accentBright,
@@ -98,7 +98,7 @@ class _FindFriendsScreenState extends ConsumerState<FindFriendsScreen> {
                                 ? 'Type a username to search.'
                                 : 'No users found.',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               color: AppTheme.textMuted,
                             ),

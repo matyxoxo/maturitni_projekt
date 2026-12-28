@@ -49,7 +49,7 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
               error: (err, _) => Center(
                 child: Text(
                   friendlyError(err),
-                  style: const TextStyle(color: AppTheme.textMuted),
+                  style: TextStyle(color: AppTheme.textMuted),
                 ),
               ),
               data: (_) => _MuscleGroupChips(
@@ -66,7 +66,7 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
               error: (err, _) => Center(
                 child: Text(
                   friendlyError(err),
-                  style: const TextStyle(color: AppTheme.textMuted),
+                  style: TextStyle(color: AppTheme.textMuted),
                 ),
               ),
               data: (exercises) {
@@ -76,7 +76,7 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
                   muscleGroup: _selectedGroup,
                 );
                 if (filtered.isEmpty) {
-                  return const Center(
+                  return Center(
                     child: Padding(
                       padding: EdgeInsets.all(24),
                       child: Column(
@@ -179,7 +179,7 @@ class _ExerciseTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               borderRadius: radius,
-              border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+              border: Border.all(color: AppTheme.overlay.withValues(alpha: 0.05)),
             ),
             child: Row(
               children: [
@@ -209,7 +209,7 @@ class _ExerciseTile extends StatelessWidget {
                         subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
                           color: AppTheme.textMuted,
                         ),
@@ -225,7 +225,7 @@ class _ExerciseTile extends StatelessWidget {
                     color: AppTheme.accent.withValues(alpha: 0.14),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.add_rounded,
                     size: 18,
                     color: AppTheme.accentBright,

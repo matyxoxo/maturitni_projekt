@@ -124,7 +124,7 @@ class _OverallCard extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
         gradient: AppTheme.heroGradient,
-        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+        border: Border.all(color: AppTheme.overlay.withValues(alpha: 0.07)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -142,7 +142,7 @@ class _OverallCard extends StatelessWidget {
                       runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        const Text(
+                        Text(
                           'OVERALL RANK',
                           style: TextStyle(
                             fontSize: 11,
@@ -157,15 +157,15 @@ class _OverallCard extends StatelessWidget {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.05),
+                            color: AppTheme.overlay.withValues(alpha: 0.05),
                             borderRadius: BorderRadius.circular(6),
                             border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.08),
+                              color: AppTheme.overlay.withValues(alpha: 0.08),
                             ),
                           ),
                           child: Text(
                             report.sex.label.toUpperCase(),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 9,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.8,
@@ -188,7 +188,7 @@ class _OverallCard extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       subtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         height: 1.35,
                         color: AppTheme.textMuted,
@@ -228,13 +228,13 @@ class _UnlockBar extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Icon(
+            Icon(
               Icons.lock_outline_rounded,
               size: 14,
               color: AppTheme.textMuted,
             ),
             const SizedBox(width: 6),
-            const Expanded(
+            Expanded(
               child: Text(
                 'Overall rank',
                 style: TextStyle(
@@ -246,7 +246,7 @@ class _UnlockBar extends StatelessWidget {
             ),
             Text(
               '$current / $target',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: AppTheme.accentBright,
@@ -260,7 +260,7 @@ class _UnlockBar extends StatelessWidget {
           child: LinearProgressIndicator(
             value: value,
             minHeight: 6,
-            backgroundColor: Colors.white.withValues(alpha: 0.06),
+            backgroundColor: AppTheme.overlay.withValues(alpha: 0.06),
             color: AppTheme.accent,
           ),
         ),
@@ -311,7 +311,7 @@ class _GroupCardState extends State<_GroupCard> {
       decoration: BoxDecoration(
         color: AppTheme.surface,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: AppTheme.overlay.withValues(alpha: 0.06)),
       ),
       child: Column(
         children: [
@@ -352,13 +352,13 @@ class _GroupCardState extends State<_GroupCard> {
                               if (group.rank != null)
                                 TextSpan(
                                   text: '  ·  ${group.rankedExercises} ranked',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11,
                                     color: AppTheme.textMuted,
                                   ),
                                 )
                               else if (group.isEmpty)
-                                const TextSpan(
+                                TextSpan(
                                   text: 'No ranked sets yet',
                                   style: TextStyle(
                                     fontSize: 11,
@@ -366,7 +366,7 @@ class _GroupCardState extends State<_GroupCard> {
                                   ),
                                 )
                               else
-                                const TextSpan(
+                                TextSpan(
                                   text: 'Rank locked',
                                   style: TextStyle(
                                     fontSize: 11,
@@ -386,7 +386,7 @@ class _GroupCardState extends State<_GroupCard> {
                         ? AnimatedRotation(
                             turns: !_single && _expanded ? 0.25 : 0,
                             duration: const Duration(milliseconds: 200),
-                            child: const Icon(
+                            child: Icon(
                               Icons.chevron_right_rounded,
                               size: 20,
                               color: AppTheme.textMuted,
@@ -411,7 +411,7 @@ class _GroupCardState extends State<_GroupCard> {
                           if (i > 0)
                             Divider(
                               height: 1,
-                              color: Colors.white.withValues(alpha: 0.05),
+                              color: AppTheme.overlay.withValues(alpha: 0.05),
                               indent: 4,
                               endIndent: 4,
                             ),
@@ -490,13 +490,13 @@ class _MuscleRow extends StatelessWidget {
                           TextSpan(
                             text:
                                 '  ·  ${muscle.exercises.length} ${muscle.exercises.length == 1 ? 'exercise' : 'exercises'}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
                               color: AppTheme.textMuted,
                             ),
                           )
                         else
-                          const TextSpan(
+                          TextSpan(
                             text: 'No ranked sets yet',
                             style: TextStyle(
                               fontSize: 11,
@@ -514,7 +514,7 @@ class _MuscleRow extends StatelessWidget {
             SizedBox(
               width: 18,
               child: hasData
-                  ? const Icon(
+                  ? Icon(
                       Icons.chevron_right_rounded,
                       size: 18,
                       color: AppTheme.textMuted,
@@ -542,9 +542,9 @@ class _EmptyGroupsCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppTheme.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: AppTheme.overlay.withValues(alpha: 0.06)),
       ),
-      child: const Text(
+      child: Text(
         'Log a ranked exercise and your muscle groups will fill in here.',
         style: TextStyle(fontSize: 13, height: 1.45, color: AppTheme.textMuted),
       ),
@@ -565,7 +565,7 @@ class _SectionHeader extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.2,
@@ -576,7 +576,7 @@ class _SectionHeader extends StatelessWidget {
         if (trailing != null)
           Text(
             trailing!,
-            style: const TextStyle(fontSize: 12, color: AppTheme.textMuted),
+            style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
           ),
       ],
     );
@@ -596,7 +596,7 @@ class _ErrorState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.cloud_off_rounded,
             size: 36,
             color: AppTheme.textMuted,
@@ -612,7 +612,7 @@ class _ErrorState extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               height: 1.4,
               color: AppTheme.textMuted,

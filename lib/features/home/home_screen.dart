@@ -1,4 +1,5 @@
 import '../../core/errors.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +12,7 @@ import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/exercise_thumbnail.dart';
 import '../profile/profile_repository.dart';
 import '../rank/rank_repository.dart';
+import '../workout/pending_workouts_provider.dart';
 import '../workout/records_repository.dart';
 import 'feed_repository.dart';
 import 'home_repository.dart';
@@ -28,97 +30,107 @@ class HomeScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Home')),
-      body: feedAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text(friendlyError(err))),
-        data: (workouts) {
-          if (workouts.isEmpty) {
-            return RefreshIndicator(
-              color: AppTheme.accent,
-              backgroundColor: AppTheme.surfaceHigh,
-              onRefresh: () => ref.refresh(feedProvider.future),
-              child: LayoutBuilder(
-                builder: (context, constraints) => SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  child: SizedBox(
-                    height: constraints.maxHeight,
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 84,
-                              height: 84,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: AppTheme.accent.withValues(alpha: 0.12),
-                                border: Border.all(
-                                  color: AppTheme.accent.withValues(
-                                    alpha: 0.25,
+      body: Column(
+        children: [
+          const PendingSyncBanner(),
+          Expanded(
+            child: feedAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (err, _) => Center(child: Text(friendlyError(err))),
+              data: (workouts) {
+                if (workouts.isEmpty) {
+                  return RefreshIndicator(
+                    color: AppTheme.accent,
+                    backgroundColor: AppTheme.surfaceHigh,
+                    onRefresh: () => ref.refresh(feedProvider.future),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        child: SizedBox(
+                          height: constraints.maxHeight,
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(32),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 84,
+                                    height: 84,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: AppTheme.accent.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                      border: Border.all(
+                                        color: AppTheme.accent.withValues(
+                                          alpha: 0.25,
+                                        ),
+                                      ),
+                                    ),
+                                    child: Icon(
+                                      Icons.people_outline_rounded,
+                                      size: 38,
+                                      color: AppTheme.accentBright,
+                                    ),
                                   ),
-                                ),
-                              ),
-                              child: const Icon(
-                                Icons.people_outline_rounded,
-                                size: 38,
-                                color: AppTheme.accentBright,
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            const Text(
-                              'Your feed is empty',
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.4,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            const Text(
-                              'Follow athletes to see their workouts here.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: AppTheme.textMuted,
-                                height: 1.4,
-                              ),
-                            ),
-                            const SizedBox(height: 22),
-                            SizedBox(
-                              width: 220,
-                              child: FilledButton.tonalIcon(
-                                onPressed: () => context.push('/find-friends'),
-                                icon: const Icon(
-                                  Icons.person_add_alt_1_outlined,
-                                ),
-                                label: const Text('Find friends'),
+                                  const SizedBox(height: 20),
+                                  const Text(
+                                    'Your feed is empty',
+                                    style: TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.4,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    'Follow athletes to see their workouts here.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: AppTheme.textMuted,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 22),
+                                  SizedBox(
+                                    width: 220,
+                                    child: FilledButton.tonalIcon(
+                                      onPressed: () =>
+                                          context.push('/find-friends'),
+                                      icon: const Icon(
+                                        Icons.person_add_alt_1_outlined,
+                                      ),
+                                      label: const Text('Find friends'),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
+                  );
+                }
+                return RefreshIndicator(
+                  color: AppTheme.accent,
+                  backgroundColor: AppTheme.surfaceHigh,
+                  onRefresh: () => ref.refresh(feedProvider.future),
+                  child: ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                    itemCount: workouts.length,
+                    itemBuilder: (context, index) => FeedWorkoutCard(
+                      key: ValueKey(workouts[index].workoutId),
+                      workout: workouts[index],
+                    ),
                   ),
-                ),
-              ),
-            );
-          }
-          return RefreshIndicator(
-            color: AppTheme.accent,
-            backgroundColor: AppTheme.surfaceHigh,
-            onRefresh: () => ref.refresh(feedProvider.future),
-            child: ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-              itemCount: workouts.length,
-              itemBuilder: (context, index) => FeedWorkoutCard(
-                key: ValueKey(workouts[index].workoutId),
-                workout: workouts[index],
-              ),
+                );
+              },
             ),
-          );
-        },
+          ),
+        ],
       ),
     );
   }
@@ -324,7 +336,7 @@ class _CardHeader extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 timeAgo(createdAt),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
                   color: AppTheme.textMuted,
                 ),
@@ -334,7 +346,7 @@ class _CardHeader extends StatelessWidget {
         ),
         if (canEdit)
           PopupMenuButton<String>(
-            icon: const Icon(
+            icon: Icon(
               Icons.more_vert_rounded,
               size: 20,
               color: AppTheme.textMuted,
@@ -385,7 +397,7 @@ class _Avatar extends StatelessWidget {
         padding: const EdgeInsets.all(1.5),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+          border: Border.all(color: AppTheme.overlay.withValues(alpha: 0.12)),
         ),
         child: _AvatarCircle(
           username: username,
@@ -475,11 +487,11 @@ class _CardStats extends StatelessWidget {
           icon: Icons.fitness_center_rounded,
           label: formatVolume(totalVolumeKg),
         ),
-        if (records != null)
+        if (records != null && records > 0)
           _StatChip(
             icon: Icons.workspace_premium_rounded,
             label: records == 1 ? '1 record' : '$records records',
-            accent: records > 0 ? const Color(0xFFFFC24B) : AppTheme.textMuted,
+            accent: const Color(0xFFFFC24B),
           ),
       ],
     );
@@ -505,12 +517,12 @@ class _StatChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: accent != null
             ? color.withValues(alpha: 0.12)
-            : Colors.white.withValues(alpha: 0.045),
+            : AppTheme.overlay.withValues(alpha: 0.045),
         borderRadius: BorderRadius.circular(999),
         border: Border.all(
           color: accent != null
               ? color.withValues(alpha: 0.38)
-              : Colors.white.withValues(alpha: 0.06),
+              : AppTheme.overlay.withValues(alpha: 0.06),
         ),
       ),
       child: Row(
@@ -523,7 +535,7 @@ class _StatChip extends StatelessWidget {
             style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
-              color: accent ?? const Color(0xFFDDE6F5),
+              color: accent ?? AppTheme.ink.withValues(alpha: 0.9),
             ),
           ),
         ],
@@ -547,9 +559,9 @@ class _ExercisePreview extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.04),
+              color: AppTheme.overlay.withValues(alpha: 0.04),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+              border: Border.all(color: AppTheme.overlay.withValues(alpha: 0.05)),
             ),
             child: ExerciseThumbnail(gifUrl: exercise.gifUrl, size: 30),
           ),
@@ -557,10 +569,10 @@ class _ExercisePreview extends StatelessWidget {
           Expanded(
             child: Text(
               exercise.name,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w500,
-                color: Color(0xFFCBD5E6),
+                color: AppTheme.ink.withValues(alpha: 0.8),
               ),
               overflow: TextOverflow.ellipsis,
             ),
@@ -605,7 +617,7 @@ class _CardActions extends StatelessWidget {
           onTap: onComments,
         ),
         const Spacer(),
-        const Icon(
+        Icon(
           Icons.chevron_right_rounded,
           size: 20,
           color: AppTheme.textMuted,
@@ -639,12 +651,12 @@ class _ActionButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: active
               ? AppTheme.accent.withValues(alpha: 0.16)
-              : Colors.white.withValues(alpha: 0.04),
+              : AppTheme.overlay.withValues(alpha: 0.04),
           borderRadius: BorderRadius.circular(999),
           border: Border.all(
             color: active
                 ? AppTheme.accent.withValues(alpha: 0.3)
-                : Colors.white.withValues(alpha: 0.05),
+                : AppTheme.overlay.withValues(alpha: 0.05),
           ),
         ),
         child: Row(

@@ -24,7 +24,7 @@ Future<void> showSetTypeSheet(
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.16),
+              color: AppTheme.overlay.withValues(alpha: 0.16),
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -32,7 +32,7 @@ Future<void> showSetTypeSheet(
           for (final entry in SetType.labels.entries)
             ListTile(
               leading: entry.key == currentType
-                  ? const Icon(
+                  ? Icon(
                       Icons.check_circle_rounded,
                       color: AppTheme.accentBright,
                     )
@@ -54,7 +54,7 @@ Future<void> showSetTypeSheet(
               },
             ),
           if (onRemoveSet != null) ...[
-            Divider(height: 1, color: Colors.white.withValues(alpha: 0.06)),
+            Divider(height: 1, color: AppTheme.overlay.withValues(alpha: 0.06)),
             ListTile(
               leading: const Icon(
                 Icons.delete_outline_rounded,

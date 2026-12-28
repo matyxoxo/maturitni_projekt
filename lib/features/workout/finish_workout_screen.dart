@@ -307,7 +307,7 @@ class _SummaryCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          Container(height: 1, color: Colors.white.withValues(alpha: 0.07)),
+          Container(height: 1, color: AppTheme.overlay.withValues(alpha: 0.07)),
           const SizedBox(height: 14),
           Row(
             children: [
@@ -374,7 +374,7 @@ class _StatDivider extends StatelessWidget {
       width: 1,
       height: 32,
       margin: const EdgeInsets.symmetric(horizontal: 12),
-      color: Colors.white.withValues(alpha: 0.08),
+      color: AppTheme.overlay.withValues(alpha: 0.08),
     );
   }
 }

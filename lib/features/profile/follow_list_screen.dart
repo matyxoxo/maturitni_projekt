@@ -34,7 +34,7 @@ class FollowListScreen extends ConsumerWidget {
         error: (err, _) => Center(
           child: Text(
             friendlyError(err),
-            style: const TextStyle(color: AppTheme.textMuted),
+            style: TextStyle(color: AppTheme.textMuted),
           ),
         ),
         data: (users) {
@@ -69,7 +69,7 @@ class FollowListScreen extends ConsumerWidget {
                           ? 'No followers yet.'
                           : 'Not following anyone.',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         color: AppTheme.textMuted,
                       ),

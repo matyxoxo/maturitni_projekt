@@ -97,7 +97,7 @@ class _SexScreenState extends ConsumerState<SexScreen> {
                       color: AppTheme.accent.withValues(alpha: 0.25),
                     ),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.emoji_events_outlined,
                     size: 26,
                     color: AppTheme.accentBright,
@@ -114,7 +114,7 @@ class _SexScreenState extends ConsumerState<SexScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Standards differ for men and women, so pick the table '
                   'that applies to you. Your rank depends only on your best '
                   'lifts, not on your weight or height.',

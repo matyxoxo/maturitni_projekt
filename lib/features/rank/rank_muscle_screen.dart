@@ -33,7 +33,7 @@ class RankMuscleScreen extends ConsumerWidget {
             child: Text(
               'Could not load $muscleName.\n$error',
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 height: 1.5,
                 color: AppTheme.textMuted,
@@ -56,7 +56,7 @@ class RankMuscleScreen extends ConsumerWidget {
               else ...[
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Exercises',
                         style: TextStyle(
@@ -68,7 +68,7 @@ class RankMuscleScreen extends ConsumerWidget {
                     ),
                     Text(
                       '${muscle.exercises.length}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         color: AppTheme.textMuted,
                       ),
@@ -105,7 +105,7 @@ class _MuscleHeader extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(26),
         gradient: AppTheme.heroGradient,
-        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+        border: Border.all(color: AppTheme.overlay.withValues(alpha: 0.07)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -183,7 +183,7 @@ class _ExerciseCardState extends State<_ExerciseCard> {
         border: Border.all(
           color: _open
               ? color.withValues(alpha: 0.5)
-              : Colors.white.withValues(alpha: 0.06),
+              : AppTheme.overlay.withValues(alpha: 0.06),
         ),
       ),
       child: Column(
@@ -224,7 +224,7 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                   AnimatedRotation(
                     turns: _open ? 0.25 : 0,
                     duration: const Duration(milliseconds: 200),
-                    child: const Icon(
+                    child: Icon(
                       Icons.chevron_right_rounded,
                       color: AppTheme.textMuted,
                     ),
@@ -301,7 +301,7 @@ class _DetailLine extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(fontSize: 12.5, color: AppTheme.textMuted),
+              style: TextStyle(fontSize: 12.5, color: AppTheme.textMuted),
             ),
           ),
           Text(
@@ -333,9 +333,9 @@ class _EmptyMuscle extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: AppTheme.surface,
-              border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+              border: Border.all(color: AppTheme.overlay.withValues(alpha: 0.07)),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.fitness_center_rounded,
               size: 26,
               color: AppTheme.textMuted,
@@ -347,7 +347,7 @@ class _EmptyMuscle extends StatelessWidget {
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Log a ranked exercise for this muscle and its rank will appear '
             'right after you finish the workout.',
             textAlign: TextAlign.center,

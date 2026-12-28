@@ -71,7 +71,7 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Use at least 6 characters.',
                   style: TextStyle(fontSize: 14, color: AppTheme.textMuted),
                 ),

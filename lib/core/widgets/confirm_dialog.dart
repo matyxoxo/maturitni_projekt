@@ -15,7 +15,7 @@ Future<bool> showConfirmDialog(
       title: Text(title),
       content: Text(
         message,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 14,
           height: 1.4,
           color: AppTheme.textMuted,

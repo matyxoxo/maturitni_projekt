@@ -18,7 +18,7 @@ class SetTableHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = const TextStyle(
+    final style = TextStyle(
       fontSize: 11,
       fontWeight: FontWeight.w700,
       color: AppTheme.textMuted,

@@ -67,7 +67,7 @@ class _ExerciseBrowserScreenState extends ConsumerState<ExerciseBrowserScreen> {
                   muscleGroup: _selectedGroup,
                 );
                 if (filtered.isEmpty) {
-                  return const Center(
+                  return Center(
                     child: Padding(
                       padding: EdgeInsets.all(24),
                       child: Column(
@@ -179,7 +179,7 @@ class _ExerciseTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               borderRadius: radius,
-              border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+              border: Border.all(color: AppTheme.overlay.withValues(alpha: 0.05)),
             ),
             child: Row(
               children: [
@@ -212,7 +212,7 @@ class _ExerciseTile extends StatelessWidget {
                         subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
                           color: AppTheme.textMuted,
                         ),
@@ -221,7 +221,7 @@ class _ExerciseTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Icon(
+                Icon(
                   Icons.chevron_right_rounded,
                   size: 20,
                   color: AppTheme.textMuted,
@@ -238,7 +238,7 @@ class _ExerciseTile extends StatelessWidget {
     if (exercise.gifUrl == null) {
       return Container(
         color: AppTheme.surfaceHigh,
-        child: const Icon(
+        child: Icon(
           Icons.fitness_center_rounded,
           size: 22,
           color: AppTheme.textMuted,
@@ -260,7 +260,7 @@ class _ExerciseTile extends StatelessWidget {
       },
       errorBuilder: (_, _, _) => Container(
         color: AppTheme.surfaceHigh,
-        child: const Icon(
+        child: Icon(
           Icons.fitness_center_rounded,
           size: 22,
           color: AppTheme.textMuted,

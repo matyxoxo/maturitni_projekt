@@ -205,7 +205,7 @@ class WorkoutExerciseCard extends StatelessWidget {
                               ),
                               Text(
                                 exercise.muscleGroup,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   color: AppTheme.textMuted,
                                 ),

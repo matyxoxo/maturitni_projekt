@@ -199,7 +199,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         error: (err, _) => Center(
           child: Text(
             friendlyError(err),
-            style: const TextStyle(color: AppTheme.textMuted),
+            style: TextStyle(color: AppTheme.textMuted),
           ),
         ),
         data: (profile) {
@@ -319,7 +319,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   ),
                 ),
                 const SizedBox(height: 18),
-                const Text(
+                Text(
                   'STANDARDS',
                   style: TextStyle(
                     fontSize: 11,
@@ -334,7 +334,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   onChanged: (sex) => setState(() => _sex = sex),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'Picks the men\'s or women\'s Strength Level table used for '
                   'your ranks.',
                   style: TextStyle(

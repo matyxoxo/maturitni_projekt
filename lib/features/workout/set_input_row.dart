@@ -113,7 +113,7 @@ class _SetInputRowState extends State<SetInputRow> {
     final inputStyle = TextStyle(
       fontSize: 16,
       fontWeight: FontWeight.w600,
-      color: set.isCompleted ? Colors.white : scheme.onSurface,
+      color: scheme.onSurface,
     );
 
     return Container(
@@ -252,7 +252,7 @@ class _SetInputRowState extends State<SetInputRow> {
           child: Center(
             child: Text(
               label,
-              style: const TextStyle(fontSize: 13, color: AppTheme.textMuted),
+              style: TextStyle(fontSize: 13, color: AppTheme.textMuted),
               overflow: TextOverflow.ellipsis,
             ),
           ),
