@@ -1,6 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Sit pro Supabase. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Oznameni o konci odpocinku (Android 13+ se na ne uzivatele pta). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <!-- Presne casovani oznameni; bez povoleni se pouzije nepresne. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
 
     <application
         android:label="alphalift"
@@ -39,6 +44,10 @@
                 <data android:scheme="alphalift" android:host="reset"/>
             </intent-filter>
         </activity>
+        <!-- Zobrazi naplanovane oznameni o konci odpocinku. -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
+            android:exported="false" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

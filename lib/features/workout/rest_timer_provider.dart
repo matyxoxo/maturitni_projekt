@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'rest_notifications.dart';
 
 /// Vychozi odpocinek u noveho cviku – zadny.
 ///
@@ -56,14 +59,14 @@ class RestTimerState {
 ///
 /// Bezi vzdy jen jeden odpocinek – kdyz uzivatel dokonci serii u jineho cviku,
 /// casovac se prepne na nej (stejne jako v Hevy).
-final restTimerProvider =
-    NotifierProvider<RestTimerController, RestTimerState>(
-      RestTimerController.new,
-    );
+final restTimerProvider = NotifierProvider<RestTimerController, RestTimerState>(
+  RestTimerController.new,
+);
 
 class RestTimerController extends Notifier<RestTimerState> {
   Timer? _ticker;
   DateTime? _endsAt;
+  String? _exerciseName;
 
   @override
   RestTimerState build() {
@@ -75,7 +78,13 @@ class RestTimerController extends Notifier<RestTimerState> {
 
   /// Spusti odpocinek pro cvik [exerciseIndex] na [seconds] sekund.
   /// 0 nebo mene znamena, ze casovac je pro cvik vypnuty.
-  void start({required int exerciseIndex, required int seconds}) {
+  ///
+  /// [exerciseName] se ukaze v oznameni, ktere zazni i na pozadi.
+  void start({
+    required int exerciseIndex,
+    required int seconds,
+    String? exerciseName,
+  }) {
     if (seconds <= 0) {
       cancel();
       return;
@@ -83,6 +92,8 @@ class RestTimerController extends Notifier<RestTimerState> {
     final value = seconds > kMaxRestSeconds ? kMaxRestSeconds : seconds;
     _stopTicker();
     _endsAt = _now().add(Duration(seconds: value));
+    _exerciseName = exerciseName;
+    _scheduleNotification();
     state = RestTimerState(
       exerciseIndex: exerciseIndex,
       remainingSeconds: value,
@@ -103,6 +114,7 @@ class RestTimerController extends Notifier<RestTimerState> {
       return;
     }
     _endsAt = newEndsAt;
+    _scheduleNotification();
     state = RestTimerState(
       exerciseIndex: state.exerciseIndex,
       remainingSeconds: remaining,
@@ -131,6 +143,7 @@ class RestTimerController extends Notifier<RestTimerState> {
   void cancel() {
     _stopTicker();
     _endsAt = null;
+    _cancelNotification();
     if (state.isRunning || state.remainingSeconds != 0) {
       state = const RestTimerState();
     }
@@ -157,8 +170,38 @@ class RestTimerController extends Notifier<RestTimerState> {
   void _finish() {
     _stopTicker();
     _endsAt = null;
+    // V popredi staci vibrace. Na pozadi se oznameni nema rusit – ticker
+    // muze dobehnout tesne pred jeho zobrazenim.
+    if (_isInForeground) _cancelNotification();
     state = const RestTimerState();
     HapticFeedback.vibrate();
+  }
+
+  bool get _isInForeground {
+    try {
+      final lifecycle = WidgetsBinding.instance.lifecycleState;
+      return lifecycle == null || lifecycle == AppLifecycleState.resumed;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Naplanuje oznameni na konec odpocinku, pokud je zapnute.
+  void _scheduleNotification() {
+    final endsAt = _endsAt;
+    if (endsAt == null || !ref.read(restNotificationsEnabledProvider)) return;
+    unawaited(
+      ref
+          .read(restNotificationServiceProvider)
+          .scheduleRestEnd(endsAt, exerciseName: _exerciseName)
+          .catchError((_) {}),
+    );
+  }
+
+  void _cancelNotification() {
+    unawaited(
+      ref.read(restNotificationServiceProvider).cancel().catchError((_) {}),
+    );
   }
 
   void _stopTicker() {

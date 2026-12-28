@@ -55,8 +55,6 @@ class ActiveWorkoutScreen extends ConsumerWidget {
   }
 
   Future<void> _finishWorkout(BuildContext context, WidgetRef ref) async {
-    final volume = ref.read(activeWorkoutProvider).totalVolume;
-
     // Rank před uložením – načítá se na pozadí, zatímco uživatel
     // vyplňuje finish obrazovku. Po go() už `ref` nepoužijeme.
     final container = ProviderScope.containerOf(context);
@@ -81,7 +79,6 @@ class ActiveWorkoutScreen extends ConsumerWidget {
       ref.invalidate(workoutHistoryProvider);
       ref.invalidate(userRecordSetsProvider);
       ref.invalidate(exerciseBestsProvider);
-      _showSavedMessage(context, volume);
       context.go('/workout');
       await _celebratePromotions(rootNavigator, container, rankBefore);
       return;
@@ -128,16 +125,6 @@ class ActiveWorkoutScreen extends ConsumerWidget {
             RankPromotionScreen(promotions: promotions, exerciseImages: images),
         transitionsBuilder: (_, animation, _, child) =>
             FadeTransition(opacity: animation, child: child),
-      ),
-    );
-  }
-
-  void _showSavedMessage(BuildContext context, double volumeKg) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Workout saved • ${volumeKg.toStringAsFixed(0)} kg volume',
-        ),
       ),
     );
   }
@@ -218,7 +205,7 @@ class _EmptyWorkoutMessage extends StatelessWidget {
                   color: AppTheme.accent.withValues(alpha: 0.25),
                 ),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.fitness_center_rounded,
                 size: 40,
                 color: AppTheme.accentBright,
@@ -234,7 +221,7 @@ class _EmptyWorkoutMessage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Add your first exercise and start logging sets.',
               textAlign: TextAlign.center,
               style: TextStyle(

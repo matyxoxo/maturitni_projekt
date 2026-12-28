@@ -8,6 +8,8 @@ import '../rank/rank_repository.dart';
 import '../routines/routines_repository.dart';
 import 'active_workout_storage.dart';
 import 'exercise_history.dart';
+import 'pending_workout.dart';
+import 'pending_workouts_provider.dart';
 import 'records_repository.dart';
 import 'rest_timer_provider.dart';
 
@@ -144,6 +146,22 @@ final workoutClockProvider = StreamProvider<DateTime>((ref) {
 });
 
 /// Ovladac stavu workoutu – pridava/maze cviky a serie, uklada do DB.
+/// Jak dopadlo ulozeni workoutu.
+class FinishOutcome {
+  const FinishOutcome.saved() : error = null, savedOffline = false;
+  const FinishOutcome.savedOffline() : error = null, savedOffline = true;
+  const FinishOutcome.failed(String this.error) : savedOffline = false;
+
+  /// Chybova hlaska; `null` = workout je ulozeny (na serveru nebo ve fronte).
+  final String? error;
+
+  /// Workout je v telefonu a nahraje se, az bude pripojeni.
+  final bool savedOffline;
+}
+
+/// Jak dlouho se ceka na server, nez se workout ulozi do fronty.
+const _saveTimeout = Duration(seconds: 20);
+
 /// Nejvic prazdnych serii, ktere se pri pridani cviku vytvori podle minula.
 const _maxPrefilledSets = 8;
 
@@ -282,6 +300,7 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
           .start(
             exerciseIndex: exerciseIndex,
             seconds: state.exercises[exerciseIndex].restSeconds,
+            exerciseName: state.exercises[exerciseIndex].exercise.name,
           );
     }
   }
@@ -365,127 +384,73 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
     _persist();
   }
 
-  /// Ulozi workout do DB a vrati null pri uspechu, jinak chybovou hlasku.
+  /// Ulozi workout do DB.
   ///
   /// [durationSeconds] a [startedAt] urcuje uzivatel na finish obrazovce
-  /// (muze si je upravit).
-  Future<String?> finish({
+  /// (muze si je upravit). Kdyz chybi pripojeni, workout se ulozi do telefonu
+  /// a nahraje se automaticky pozdeji ([FinishOutcome.savedOffline]).
+  Future<FinishOutcome> finish({
     required String title,
     required int durationSeconds,
     required DateTime startedAt,
   }) async {
     final client = Supabase.instance.client;
     final userId = client.auth.currentUser?.id;
-    if (userId == null) return 'Not signed in.';
-    if (state.isEmpty) return 'Add at least one exercise.';
+    if (userId == null) return const FinishOutcome.failed('Not signed in.');
+    if (state.isEmpty) {
+      return const FinishOutcome.failed('Add at least one exercise.');
+    }
 
-    String? workoutId;
+    final pending = PendingWorkout.fromActive(
+      userId: userId,
+      workout: state,
+      title: title,
+      durationSeconds: durationSeconds,
+      startedAt: startedAt,
+    );
+
     try {
-      workoutId = await _saveWorkoutRow(
-        client,
-        userId,
-        title,
-        durationSeconds,
-        startedAt,
-      );
-
-      for (var i = 0; i < state.exercises.length; i++) {
-        await _saveExerciseWithSets(client, workoutId, i);
-      }
-
+      await uploadPendingWorkout(client, pending).timeout(_saveTimeout);
       reset();
       ref.invalidate(rankReportProvider);
-      return null;
-    } on PostgrestException catch (e) {
-      await _discardPartialWorkout(client, workoutId);
-      return e.message;
-    } catch (_) {
-      await _discardPartialWorkout(client, workoutId);
-      return 'Could not save workout. Please try again.';
+      return const FinishOutcome.saved();
+    } catch (e) {
+      if (isConnectionError(e)) return _queueOffline(pending);
+      // Server data odmitl – rozepsany workout se smaze, aby po opakovanem
+      // ulozeni nevznikl duplikat.
+      await _discardPartialWorkout(client, pending.id);
+      return FinishOutcome.failed(
+        e is PostgrestException
+            ? e.message
+            : 'Could not save workout. Please try again.',
+      );
     }
   }
 
+  /// Bez pripojeni se workout ulozi do telefonu a nahraje pozdeji.
+  Future<FinishOutcome> _queueOffline(PendingWorkout pending) async {
+    try {
+      await ref.read(pendingWorkoutsProvider.notifier).enqueue(pending);
+    } catch (_) {
+      return const FinishOutcome.failed(
+        'No connection and the workout could not be saved on this phone.',
+      );
+    }
+    reset();
+    return const FinishOutcome.savedOffline();
+  }
+
   /// Pri selhani ulozeni smaze rozepsany workout (serie a cviky se smazou
-  /// kaskadou), aby po opakovanem ulozeni nevznikl duplikat.
+  /// kaskadou).
   Future<void> _discardPartialWorkout(
     SupabaseClient client,
-    String? workoutId,
+    String workoutId,
   ) async {
-    if (workoutId == null) return;
     try {
       await client.from('workouts').delete().eq('workout_id', workoutId);
     } catch (_) {
       // Nelze nic delat – uzivatel uvidi puvodni chybu.
     }
-  }
-
-  // ---------- Ukladani do DB ----------
-
-  Future<String> _saveWorkoutRow(
-    SupabaseClient client,
-    String userId,
-    String title,
-    int durationSeconds,
-    DateTime startedAt,
-  ) async {
-    final row = await client
-        .from('workouts')
-        .insert({
-          'user_id': userId,
-          'workout_title': title,
-          'duration_seconds': durationSeconds,
-          // Datum a cas, kdy workout zacal (uzivatel ho muze zmenit).
-          'created_at': startedAt.toUtc().toIso8601String(),
-        })
-        .select('workout_id')
-        .single();
-    return row['workout_id'] as String;
-  }
-
-  Future<void> _saveExerciseWithSets(
-    SupabaseClient client,
-    String workoutId,
-    int exerciseIndex,
-  ) async {
-    final entry = state.exercises[exerciseIndex];
-    final exerciseRow = await client
-        .from('workout_exercises')
-        .insert({
-          'workout_id': workoutId,
-          'exercise_id': entry.exercise.id,
-          'order_index': exerciseIndex,
-        })
-        .select('workout_exercise_id')
-        .single();
-
-    // Prazdne serie (zadne hodnoty, nezaskrtnuta) se neukladaji.
-    final sets = entry.sets.where((set) => !set.isBlank).toList();
-    for (var s = 0; s < sets.length; s++) {
-      await _saveSetRow(
-        client,
-        exerciseRow['workout_exercise_id'] as String,
-        s + 1,
-        sets[s],
-      );
-    }
-  }
-
-  Future<void> _saveSetRow(
-    SupabaseClient client,
-    String workoutExerciseId,
-    int setNumber,
-    WorkoutSet set,
-  ) async {
-    await client.from('workout_sets').insert({
-      'workout_exercise_id': workoutExerciseId,
-      'set_number': setNumber,
-      'weight_kg': set.weightKg,
-      'reps_count': set.reps > 0 ? set.reps : null,
-      'duration_seconds': set.durationSeconds,
-      'distance_meters': set.distanceMeters,
-      'set_type': set.setType,
-      'is_completed': set.isCompleted,
-    });
   }
 
   /// Bezpecne prepne stav – zavola [mutate] a vytvori kopii listu pro rebuild.

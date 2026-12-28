@@ -9,7 +9,7 @@ import 'active_workout_provider.dart';
 import 'duration_sheet.dart';
 
 /// Vysledek finish obrazovky predany zpet aktivnimu workoutu.
-enum FinishWorkoutResult { saved, discarded }
+enum FinishWorkoutResult { saved, savedOffline, discarded }
 
 /// Souhrn pred ulozenim workoutu.
 ///
@@ -121,7 +121,7 @@ class _FinishWorkoutScreenState extends ConsumerState<FinishWorkoutScreen> {
     }
 
     setState(() => _saving = true);
-    final error = await ref
+    final outcome = await ref
         .read(activeWorkoutProvider.notifier)
         .finish(
           title: title,
@@ -131,12 +131,17 @@ class _FinishWorkoutScreenState extends ConsumerState<FinishWorkoutScreen> {
     if (!mounted) return;
     setState(() => _saving = false);
 
+    final error = outcome.error;
     if (error != null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(error)));
       return;
     }
-    Navigator.of(context).pop(FinishWorkoutResult.saved);
+    Navigator.of(context).pop(
+      outcome.savedOffline
+          ? FinishWorkoutResult.savedOffline
+          : FinishWorkoutResult.saved,
+    );
   }
 
   Future<void> _discard() async {
@@ -273,13 +278,13 @@ class _SummaryCard extends StatelessWidget {
                   shape: BoxShape.circle,
                   color: AppTheme.accent.withValues(alpha: 0.16),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.check_rounded,
                   color: AppTheme.accentBright,
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -352,7 +357,7 @@ class _SummaryStat extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11, color: AppTheme.textMuted),
+            style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
           ),
         ],
       ),
@@ -387,7 +392,7 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 11,
         fontWeight: FontWeight.w700,
         letterSpacing: 1.1,
