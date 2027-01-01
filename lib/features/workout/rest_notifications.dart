@@ -66,7 +66,22 @@ class LocalRestNotificationService implements RestNotificationService {
         await android?.requestNotificationsPermission() ??
         await ios?.requestPermissions(alert: true, sound: true) ??
         true;
+    if (granted && android != null) await _askForExactAlarmsOnce(android);
     return granted;
+  }
+
+  /// Android 14+ presne alarmy defaultne nepovoluje. Uzivatele na nastaveni
+  /// pozadame jen jednou; kdyz odmitne, oznameni chodi nepresne.
+  Future<void> _askForExactAlarmsOnce(
+    AndroidFlutterLocalNotificationsPlugin android,
+  ) async {
+    try {
+      if (await android.canScheduleExactNotifications() ?? true) return;
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(_exactAskedKey) ?? false) return;
+      await prefs.setBool(_exactAskedKey, true);
+      await android.requestExactAlarmsPermission();
+    } catch (_) {}
   }
 
   @override
@@ -136,6 +151,7 @@ final restNotificationServiceProvider = Provider<RestNotificationService>(
 //  Nastaveni zapnuto / vypnuto
 // ============================================================
 
+const _exactAskedKey = 'exact_alarm_asked';
 const _enabledKey = 'rest_notifications_enabled';
 
 /// Zda se maji posilat oznameni o konci odpocinku (vychozi: ano).

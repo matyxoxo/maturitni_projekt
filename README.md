@@ -25,7 +25,7 @@ Aplikace poskytuje strukturované sledování tréninkového pokroku, výpočet 
    SUPABASE_URL=...
    SUPABASE_ANON_KEY=...
    ```
-2. V Supabase (SQL Editor) postupně spusť soubory ze `supabase/migrations/` (`0001` až `0008`) a potom `supabase/seed.sql`.
+2. V Supabase (SQL Editor) postupně spusť soubory ze `supabase/migrations/` `0001` až `0008`, potom `supabase/seed.sql` a nakonec migrace `0009` a `0010` (mažou nepoužitelné cviky ze seedu, proto musí běžet až po něm).
 3. V Supabase v *Authentication → URL Configuration → Redirect URLs* přidej `alphalift://reset` (reset hesla).
 4. Připoj telefon s povoleným laděním přes USB a spusť `flutter run`.
 

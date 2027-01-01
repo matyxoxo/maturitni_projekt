@@ -87,25 +87,28 @@ class _SexScreenState extends ConsumerState<SexScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  width: 54,
-                  height: 54,
-                  decoration: BoxDecoration(
-                    color: AppTheme.accent.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: AppTheme.accent.withValues(alpha: 0.25),
+                Center(
+                  child: Container(
+                    width: 54,
+                    height: 54,
+                    decoration: BoxDecoration(
+                      color: AppTheme.accent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: AppTheme.accent.withValues(alpha: 0.25),
+                      ),
                     ),
-                  ),
-                  child: Icon(
-                    Icons.emoji_events_outlined,
-                    size: 26,
-                    color: AppTheme.accentBright,
+                    child: Icon(
+                      Icons.emoji_events_outlined,
+                      size: 26,
+                      color: AppTheme.accentBright,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 20),
                 const Text(
                   'Your standards',
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.w800,
@@ -116,8 +119,8 @@ class _SexScreenState extends ConsumerState<SexScreen> {
                 const SizedBox(height: 8),
                 Text(
                   'Standards differ for men and women, so pick the table '
-                  'that applies to you. Your rank depends only on your best '
-                  'lifts, not on your weight or height.',
+                  'that applies to you.',
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     color: AppTheme.textMuted,
                     fontSize: 14,

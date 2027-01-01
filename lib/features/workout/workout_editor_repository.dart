@@ -1,3 +1,4 @@
+import '../../core/errors.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'active_workout_provider.dart';
@@ -30,25 +31,31 @@ Future<String?> saveWorkoutEdits({
       for (final row in oldRows) row['workout_exercise_id'] as String,
     ];
 
-    for (var i = 0; i < exercises.length; i++) {
-      final entry = exercises[i];
-      final exerciseRow = await client
-          .from('workout_exercises')
-          .insert({
-            'workout_id': workoutId,
-            'exercise_id': entry.exercise.id,
-            'order_index': i,
-          })
-          .select('workout_exercise_id')
-          .single();
+    // Vsechny cviky se vlozi jednim dotazem, vsechny serie dalsim.
+    final insertedRows = await client
+        .from('workout_exercises')
+        .insert([
+          for (var i = 0; i < exercises.length; i++)
+            {
+              'workout_id': workoutId,
+              'exercise_id': exercises[i].exercise.id,
+              'order_index': i,
+            },
+        ])
+        .select('workout_exercise_id, order_index');
+    final idByIndex = <int, String>{
+      for (final row in insertedRows)
+        row['order_index'] as int: row['workout_exercise_id'] as String,
+    };
+    createdIds.addAll(idByIndex.values);
 
-      final workoutExerciseId = exerciseRow['workout_exercise_id'] as String;
-      createdIds.add(workoutExerciseId);
-      final sets = entry.sets.where((set) => !set.isBlank).toList();
+    final setRows = <Map<String, Object?>>[];
+    for (var i = 0; i < exercises.length; i++) {
+      final sets = exercises[i].sets.where((set) => !set.isBlank).toList();
       for (var s = 0; s < sets.length; s++) {
         final set = sets[s];
-        await client.from('workout_sets').insert({
-          'workout_exercise_id': workoutExerciseId,
+        setRows.add({
+          'workout_exercise_id': idByIndex[i],
           'set_number': s + 1,
           'weight_kg': set.weightKg,
           'reps_count': set.reps > 0 ? set.reps : null,
@@ -58,6 +65,9 @@ Future<String?> saveWorkoutEdits({
           'is_completed': set.isCompleted,
         });
       }
+    }
+    if (setRows.isNotEmpty) {
+      await client.from('workout_sets').insert(setRows);
     }
 
     if (oldIds.isNotEmpty) {
@@ -79,10 +89,10 @@ Future<String?> saveWorkoutEdits({
     return null;
   } on PostgrestException catch (e) {
     await _removeCreated(client, createdIds);
-    return e.message;
-  } catch (_) {
+    return failureMessage(e, 'Could not save the workout.');
+  } catch (e) {
     await _removeCreated(client, createdIds);
-    return 'Could not save workout. Please try again.';
+    return failureMessage(e, 'Could not save the workout.');
   }
 }
 

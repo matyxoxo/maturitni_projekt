@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
+import '../../core/username_input.dart';
 import '../auth/auth_controller.dart';
 
 class UsernameScreen extends ConsumerStatefulWidget {
@@ -83,8 +84,12 @@ class _UsernameScreenState extends ConsumerState<UsernameScreen> {
                 TextField(
                   controller: _controller,
                   maxLength: 20,
+                  inputFormatters: usernameInputFormatters,
+                  autocorrect: false,
+                  enableSuggestions: false,
                   decoration: const InputDecoration(
                     labelText: 'Username',
+                    helperText: 'Lowercase letters, numbers, "." and "_"',
                     counterText: '',
                   ),
                 ),

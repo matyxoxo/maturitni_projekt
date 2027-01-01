@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/errors.dart';
+import '../../core/username_input.dart';
 import '../../core/theme.dart';
 import '../home/feed_repository.dart';
 import '../home/home_repository.dart';
@@ -34,6 +35,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   bool _loading = false;
   bool _uploadingPhoto = false;
   bool _initialized = false;
+  String _originalUsername = '';
 
   @override
   void initState() {
@@ -54,6 +56,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   void _initControllers(ProfileData profile) {
     if (_initialized) return;
     _initialized = true;
+    _originalUsername = profile.username;
     _usernameController.text = profile.username;
     _fullNameController.text = profile.fullName ?? '';
     _photoUrlController.text = profile.profilePhotoUrl ?? '';
@@ -298,17 +301,18 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 const SizedBox(height: 18),
                 TextFormField(
                   controller: _usernameController,
+                  inputFormatters: usernameInputFormatters,
+                  autocorrect: false,
+                  enableSuggestions: false,
                   decoration: const InputDecoration(
                     labelText: 'Username',
+                    helperText: 'Lowercase letters, numbers, "." and "_"',
                     prefixIcon: Icon(Icons.alternate_email_rounded),
                   ),
-                  validator: (value) {
-                    final v = value?.trim() ?? '';
-                    if (v.length < 3 || v.length > 20) {
-                      return 'Username must be 3-20 characters.';
-                    }
-                    return null;
-                  },
+                  // Starou prezdivku (z doby pred pravidly) lze nechat.
+                  validator: (value) => value?.trim() == _originalUsername
+                      ? null
+                      : validateUsername(value ?? ''),
                 ),
                 const SizedBox(height: 14),
                 TextFormField(

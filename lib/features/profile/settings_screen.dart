@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/theme.dart';
@@ -95,6 +96,7 @@ class SettingsScreen extends ConsumerWidget {
                         icon: Icons.alternate_email_rounded,
                         title: 'Username',
                         value: profile?.username ?? 'Loading...',
+                        onTap: () => context.push('/profile/edit'),
                       ),
                       const Divider(height: 1),
                       _InfoTile(
@@ -178,15 +180,21 @@ class _InfoTile extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.value,
+    this.onTap,
   });
 
   final IconData icon;
   final String title;
   final String value;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return ListTile(
+      onTap: onTap,
+      trailing: onTap == null
+          ? null
+          : Icon(Icons.chevron_right_rounded, color: AppTheme.textMuted),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       leading: Container(
         width: 38,
