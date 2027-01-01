@@ -1,3 +1,4 @@
+import '../../core/errors.dart';
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -420,9 +421,7 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
       // ulozeni nevznikl duplikat.
       await _discardPartialWorkout(client, pending.id);
       return FinishOutcome.failed(
-        e is PostgrestException
-            ? e.message
-            : 'Could not save workout. Please try again.',
+        failureMessage(e, 'Could not save the workout.'),
       );
     }
   }
@@ -433,7 +432,7 @@ class ActiveWorkoutController extends Notifier<ActiveWorkout> {
       await ref.read(pendingWorkoutsProvider.notifier).enqueue(pending);
     } catch (_) {
       return const FinishOutcome.failed(
-        'No connection and the workout could not be saved on this phone.',
+        'No internet connection and the workout could not be saved on this phone.',
       );
     }
     reset();

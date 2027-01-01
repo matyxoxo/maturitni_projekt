@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/errors.dart';
 import '../home/feed_repository.dart';
 import '../home/home_repository.dart';
 import '../profile/profile_repository.dart';
@@ -142,14 +143,17 @@ class AuthController extends Notifier<AppAuthStatus> {
   }
 
   Future<String?> signIn(String email, String password) async {
+    final emailError = validateEmail(email);
+    if (emailError != null) return emailError;
+    if (password.isEmpty) return 'Enter your password.';
     try {
       await _client.auth.signInWithPassword(email: email, password: password);
       await refresh();
       return null;
     } on AuthException catch (e) {
-      return e.message;
-    } catch (_) {
-      return 'Unexpected error. Please try again.';
+      return authErrorMessage(e);
+    } catch (e) {
+      return friendlyError(e);
     }
   }
 
@@ -157,7 +161,7 @@ class AuthController extends Notifier<AppAuthStatus> {
     try {
       final webClientId = dotenv.env['GOOGLE_WEB_CLIENT_ID'];
       if (webClientId == null || webClientId.isEmpty) {
-        return 'Google sign-in is not configured.';
+        return 'Google sign-in is unavailable.';
       }
 
       final googleSignIn = GoogleSignIn.instance;
@@ -188,13 +192,19 @@ class AuthController extends Notifier<AppAuthStatus> {
       if (e.code == GoogleSignInExceptionCode.canceled) return null;
       return 'Google sign-in failed. Please try again.';
     } on AuthException catch (e) {
-      return e.message;
-    } catch (_) {
-      return 'Google sign-in failed. Please try again.';
+      return authErrorMessage(e);
+    } catch (e) {
+      return failureMessage(e, 'Google sign-in failed.');
     }
   }
 
   Future<String?> signUp(String email, String password) async {
+    final emailError = validateEmail(email);
+    if (emailError != null) return emailError;
+    if (password.isEmpty) return 'Enter a password.';
+    if (password.length < 6) {
+      return 'Password must be at least 6 characters.';
+    }
     try {
       final res = await _client.auth.signUp(email: email, password: password);
       if (res.session == null) {
@@ -203,13 +213,15 @@ class AuthController extends Notifier<AppAuthStatus> {
       await refresh();
       return null;
     } on AuthException catch (e) {
-      return e.message;
-    } catch (_) {
-      return 'Unexpected error. Please try again.';
+      return authErrorMessage(e);
+    } catch (e) {
+      return friendlyError(e);
     }
   }
 
   Future<String?> resetPassword(String email) async {
+    final emailError = validateEmail(email);
+    if (emailError != null) return emailError;
     try {
       await _client.auth.resetPasswordForEmail(
         email,
@@ -217,16 +229,16 @@ class AuthController extends Notifier<AppAuthStatus> {
       );
       return null;
     } on AuthException catch (e) {
-      return e.message;
-    } catch (_) {
-      return 'Unexpected error. Please try again.';
+      return authErrorMessage(e);
+    } catch (e) {
+      return friendlyError(e);
     }
   }
 
   /// Nastavi nove heslo po otevreni odkazu z e-mailu.
   Future<String?> setNewPassword(String password) async {
     if (password.length < 6) {
-      return 'Password must be at least 6 characters long.';
+      return 'Password must be at least 6 characters.';
     }
     try {
       await _client.auth.updateUser(UserAttributes(password: password));
@@ -236,9 +248,9 @@ class AuthController extends Notifier<AppAuthStatus> {
       await signOut();
       return null;
     } on AuthException catch (e) {
-      return e.message;
-    } catch (_) {
-      return 'Could not change password. Please try again.';
+      return authErrorMessage(e);
+    } catch (e) {
+      return failureMessage(e, 'Could not change the password.');
     }
   }
 
@@ -246,9 +258,8 @@ class AuthController extends Notifier<AppAuthStatus> {
     final session = _client.auth.currentSession;
     if (session == null) return 'Not signed in.';
     final trimmed = username.trim();
-    if (trimmed.length < 3 || trimmed.length > 20) {
-      return 'Username must be 3-20 characters long.';
-    }
+    final usernameError = validateUsername(trimmed);
+    if (usernameError != null) return usernameError;
     try {
       await _client.from('users').insert({
         'id': session.user.id,
@@ -265,9 +276,9 @@ class AuthController extends Notifier<AppAuthStatus> {
         await refresh();
         return null;
       }
-      return e.message;
-    } catch (_) {
-      return 'Could not save username. Please try again.';
+      return failureMessage(e, 'Could not save the username.');
+    } catch (e) {
+      return failureMessage(e, 'Could not save the username.');
     }
   }
 
@@ -287,9 +298,9 @@ class AuthController extends Notifier<AppAuthStatus> {
       ref.invalidate(rankReportProvider);
       return null;
     } on PostgrestException catch (e) {
-      return e.message;
-    } catch (_) {
-      return 'Could not save your details. Please try again.';
+      return failureMessage(e, 'Could not save your choice.');
+    } catch (e) {
+      return failureMessage(e, 'Could not save your choice.');
     }
   }
 
@@ -309,9 +320,9 @@ class AuthController extends Notifier<AppAuthStatus> {
       } catch (_) {}
       await _client.rpc('delete_my_account');
     } on PostgrestException catch (e) {
-      return e.message;
-    } catch (_) {
-      return 'Could not delete account. Please try again.';
+      return failureMessage(e, 'Could not delete your account.');
+    } catch (e) {
+      return failureMessage(e, 'Could not delete your account.');
     }
     // Ucet uz neexistuje, takze server odhlaseni nepotvrdi – staci lokalne.
     try {

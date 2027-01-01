@@ -1,3 +1,4 @@
+import '../../core/errors.dart';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -517,9 +518,9 @@ Future<String?> updateProfile({
     return null;
   } on PostgrestException catch (e) {
     if (e.code == '23505') return 'This username is already taken.';
-    return e.message;
-  } catch (_) {
-    return 'Could not save changes. Please try again.';
+    return failureMessage(e, 'Could not save your changes.');
+  } catch (e) {
+    return failureMessage(e, 'Could not save your changes.');
   }
 }
 
@@ -560,8 +561,8 @@ Future<({String? url, String? error})> uploadProfilePhoto(
       error: null,
     );
   } on StorageException catch (e) {
-    return (url: null, error: e.message);
-  } catch (_) {
-    return (url: null, error: 'Could not upload photo. Please try again.');
+    return (url: null, error: failureMessage(e, 'Could not upload the photo.'));
+  } catch (e) {
+    return (url: null, error: failureMessage(e, 'Could not upload the photo.'));
   }
 }

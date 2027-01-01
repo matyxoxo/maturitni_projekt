@@ -78,7 +78,9 @@ class WorkoutScreen extends ConsumerWidget {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Delete failed: $e')));
+            .showSnackBar(SnackBar(
+          content: Text(failureMessage(e, 'Could not delete the routine.')),
+        ));
       }
     }
   }
